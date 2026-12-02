@@ -90,7 +90,7 @@
           <orderapprovals ng-show="currentOrder.Approvals"></orderapprovals>
         </div>
 
-        <div class="hz-co-alert" ng-show="errorMessage"><p>{{errorMessage}}</p></div>
+        <div class="hz-co-alert" role="alert" ng-show="co.error || errorMessage"><p>{{co.error || errorMessage}}</p></div>
         <div class="hz-co-said" ng-show="actionMessage"><p>{{actionMessage}}</p></div>
 
         <!--
