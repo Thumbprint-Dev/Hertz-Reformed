@@ -43,7 +43,6 @@ function ($scope, $sce, $route, $location, $http, $timeout, User) {
         return new Promise((resolve, reject) => {
             User.login($scope.credentials, function(data) {
                 $timeout(function() {
-                    console.log('Login data:', data); // Debugging: Log the login response
                     if ($scope.credentials.Email) {
                         $scope.loginMessage = data.LogonInfoSent;
                         $scope.EmailNotFoundException = false;
