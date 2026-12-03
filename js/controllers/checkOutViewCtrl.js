@@ -3,6 +3,17 @@ four51.app.controller('CheckOutViewCtrl', ['$scope', '$routeParams', '$location'
     $scope.errorSection = '';
 
     /**
+     * The checkout's own error, held on an object (F3).
+     *
+     * The alert sits inside `ng-if="currentOrder"`, a child scope. `ordershipping` has no
+     * isolated scope and sets `$scope.errorMessage = null` on that child scope every time it
+     * saves, which shadows this controller's `errorMessage` for good: a refused submit set
+     * the message here and the page went on showing nothing. A dotted name cannot be
+     * shadowed that way. `errorMessage` is still written, for anything else that reads it.
+     */
+    $scope.co = { error: null };
+
+    /**
      * Everything here that needs an order, in one place, run once the order exists.
      *
      * `currentOrder` and `user` are both loaded asynchronously by Four51Ctrl, inside the
@@ -149,6 +160,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
         $scope.displayLoadingIndicator = true;
       $scope.submitClicked = true;
         $scope.errorMessage = null;
+        $scope.co.error = null;
           Order.submit($scope.currentOrder,
             function(data) {
           if ($scope.user.Company.GoogleAnalyticsCode) {
@@ -165,6 +177,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
             function(ex) {
           $scope.submitClicked = false;
               $scope.errorMessage = ex.Message;
+              $scope.co.error = ex.Message;
               $scope.displayLoadingIndicator = false;
               $scope.shippingUpdatingIndicator = false;
               $scope.shippingFetchIndicator = false;
@@ -199,6 +212,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
       function saveChanges(callback) {
         $scope.displayLoadingIndicator = true;
         $scope.errorMessage = null;
+        $scope.co.error = null;
         $scope.actionMessage = null;
         var auto = $scope.currentOrder.autoID;
       var cache = angular.copy($scope.currentOrder);
@@ -224,6 +238,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
             function(ex) {
               $scope.currentOrder.ExternalID = null;
               $scope.errorMessage = ex.Message;
+              $scope.co.error = ex.Message;
               $scope.displayLoadingIndicator = false;
               $scope.shippingUpdatingIndicator = false;
               $scope.shippingFetchIndicator = false;
