@@ -403,7 +403,7 @@
           -->
           <button class="hz-btn hz-btn--block" type="button"
                   ng-click="alloc.addToCart()"
-                  ng-disabled="!alloc.complete || !alloc.totalPicked || alloc.submitting || alloc.cartFor || alloc.sizeMissing()">
+                  ng-disabled="!(alloc.complete || alloc.winterOnly()) || !alloc.totalPicked || alloc.submitting || alloc.cartFor || alloc.sizeMissing()">
             <span ng-if="alloc.submitting">Adding&hellip;</span>
             <span ng-if="!alloc.submitting">Add to cart</span>
           </button>
@@ -412,6 +412,9 @@
           </p>
           <p class="hz-rail-note" ng-if="!alloc.submitting && alloc.complete && !alloc.sizeMissing()">
             You can review everything in your cart before checking out.
+          </p>
+          <p class="hz-rail-note" ng-if="!alloc.submitting && !alloc.complete && alloc.winterOnly() && !alloc.sizeMissing()">
+            Winter items can be ordered on their own. Your required items can follow in a later order.
           </p>
 
           <div class="hz-result" ng-if="alloc.result" ng-class="{bad: !alloc.result.ok}">
