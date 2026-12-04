@@ -3,7 +3,7 @@
 
   Rewritten off Bootstrap. `cart_shipping` is still the form name the summary reads for
   validity, every `ng-model`, `ng-required`, `ng-change` and `name` is the stock one, and
-  the directives — `shippingmessage`, `addressinput`, `largeshipaddresssearch`,
+  the directives — `shippingmessage`, `largeshipaddresssearch`,
   `loadingindicator`, the custom field types — are untouched. Only the chrome changed.
 
   Two stock defects fixed in passing, both of which survive a restyle otherwise:
@@ -25,36 +25,55 @@
 
   Everything else is retained rather than deleted. Multi-address shipping, ship accounts,
   editable ship-to names and the international fields are Four51 behaviour a permission
-  change brings back; removing them would be removing functionality.
+  change brings back; removing them would be removing functionality. The one exception is
+  the typed-address form (F2): no Hertz shopper may enter an address, so it is removed, not
+  hidden behind a permission that a tenant change could turn back on.
 -->
 <div class="hz-co-card">
-  <!-- The ways to change the address sit on the heading line. An allocation employee
-       (`HidePricing`) ships to their location and never elsewhere (Trevor, 24 Sep 2026), so
-       "Ship somewhere else" and the custom-address form are not offered to them, whatever
-       Four51's CreateShipToAddress permission says. -->
+  <!-- The way to change the address sits on the heading line. Nobody types an address
+       (Trevor, 24 Sep 2026; finish plan 1a, Rules rows 32 and 33): the custom-address form
+       and both buttons that opened it are gone for everyone, whatever Four51's
+       CreateShipToAddress permission says. "Change" picks another Address List location and
+       is hidden for a dept-locked (CS1) employee, who ships to their own location only. -->
   <div class="hz-co-card-h hz-co-card-h--split" ng-click="showSuccessAlert = false">
     <h3 class="hz-co-card-t">{{'Shipping' | r | xlat}}</h3>
     <span class="hz-co-ship-acts">
       <button class="hz-co-linkbtn" type="button"
-              ng-show="orderShipAddress.ID && !currentOrder.IsMultipleShip() && !changeAddress && !readonlyshipping"
+              ng-show="orderShipAddress.ID && !currentOrder.IsMultipleShip() && !changeAddress && !readonlyshipping && !isShipLocked()"
               ng-click="changeAddress = true">Change</button>
-      <button class="hz-co-linkbtn" type="button"
-              ng-hide="shipaddressform || !shipaddresses || !user.Permissions.contains('CreateShipToAddress') || user.Permissions.contains('HidePricing')"
-              ng-click="shipaddressform = true">Ship somewhere else</button>
     </span>
   </div>
 
   <div class="hz-co-card-b">
     <shippingmessage></shippingmessage>
 
-    <!-- The custom-address form, when a shopper is allowed to type one. -->
-    <div ng-hide="shipaddressform == false || (user.Permissions.contains('CreateShipToAddress'))"
-         ng-show="shipaddressform == true">
-      <addressinput address="shipaddress" user="user"></addressinput>
+    <!--
+      F2: the ship-to rule, as the allocation API answers it (GET /me/ship-to). Shown with
+      ng-show, not ng-if, so nothing here makes a child scope (an ng-if child once shadowed
+      this card's errorMessage). No rule (not set up, or the API unreachable): nothing shown,
+      and the card works as Four51 assigns.
+    -->
+    <div class="hz-co-shiprule" ng-show="shipToRule.mode === 'dept_locked'">
+      <p class="hz-co-shiprule-t">Your uniform ships to your location</p>
+      <p class="hz-co-shiprule-p">
+        <span ng-show="shipToRule.address.name">{{shipToRule.address.name}}.</span>
+        It follows the location on your HR record, so it cannot be changed here.
+      </p>
+    </div>
+    <div class="hz-co-shiprule" ng-show="shipToRule.mode === 'pick_from_list'">
+      <p class="hz-co-shiprule-t">Choose a Hertz location</p>
+      <p class="hz-co-shiprule-p">
+        Uniforms ship to Hertz locations on the Address List. Search by location code or
+        address, then pick one from the list.
+      </p>
+    </div>
+    <div class="hz-co-alert hz-co-alert--bad" role="alert" ng-show="shipToMismatch()">
+      <p>This is not your location's address. Your uniform should go to
+        {{shipToRule.address.name}}. Ask your manager or a Uniform Champion to correct it
+        before you order.</p>
     </div>
 
-    <div ng-show="shipaddressform == false || (user.Permissions.contains('CreateShipToAddress'))"
-         ng-hide="shipaddressform == true">
+    <div>
       <form name="cart_shipping" novalidate="">
 
         <div class="hz-co-switch"
@@ -68,14 +87,6 @@
             {{'Multiple ' + ('Addresses' | r) | xlat}}
           </button>
         </div>
-
-        <!-- With no address chosen yet, the way to type one is here; once an address is
-             showing, the same action sits beside it as "Ship somewhere else". -->
-        <button class="hz-co-linkbtn" type="button"
-                ng-hide="orderShipAddress.ID || user.Permissions.contains('HidePricing') || (shipaddressform || (!shipaddressform && !shipaddresses) || !user.Permissions.contains('CreateShipToAddress'))"
-                ng-click="shipaddressform = true">
-          Enter an address
-        </button>
 
         <!--
           One indicator, not two.

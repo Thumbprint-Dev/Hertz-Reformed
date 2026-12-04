@@ -3331,6 +3331,15 @@ table.hz-chart thead th { background: var(--sub); color: var(--ink); font-weight
   padding: 14px 16px; font-size: var(--fs-sm); line-height: 1.5; color: var(--body);
 }
 .hz-co-alert--bad { background: #fcebed; border-color: #e3bcc2; color: #a4192d; }
+
+/* F2: the ship-to rule above the address (GET /me/ship-to). Quiet, like the card it sits in:
+   it explains, it does not warn. */
+.hz-co-shiprule {
+  background: var(--sub); border: 1px solid var(--line); border-radius: 6px;
+  padding: 12px 16px; display: flex; flex-direction: column; gap: 4px;
+}
+.hz-co-shiprule-t { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--ink); }
+.hz-co-shiprule-p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--body); }
 .hz-co-alert a { font-weight: 600; text-decoration: underline; }
 
 /* ---- champion sub-panel ---- */
