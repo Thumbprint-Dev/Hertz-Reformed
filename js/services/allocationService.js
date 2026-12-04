@@ -318,6 +318,18 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       },
 
       /**
+       * Where the signed-in employee's uniform may ship (F2, Rules rows 32 and 33):
+       * `{ mode, status, deptCode, address }`. `dept_locked` is CS1: their location's
+       * Address List address only. `pick_from_list` is CS2 and Champions: any Address List
+       * location. `mode: null` is someone not set up. Always the session's own employee; an
+       * order on someone's behalf follows the shopper's rule. The checkout shows it; Four51's
+       * assigned addresses remain the list itself.
+       */
+      shipTo: function() {
+        return authed('GET', '/me/ship-to', null);
+      },
+
+      /**
        * What can be sent back, order by order, and the reasons to choose from.
        *
        * From our record of the order rather than Four51's, because a Champion's on-behalf
@@ -389,6 +401,16 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
        */
       returnLabel: function(rmaNumber) {
         return authed('POST', '/returns/' + encodeURIComponent(rmaNumber) + '/label', null);
+      },
+
+      /**
+       * Would `/checkout` accept this order? Asked BEFORE Four51 submits (allocationGate.js),
+       * because the real checkout runs after. Same answer, same 409 body, nothing recorded.
+       */
+      checkoutCheck: function(four51OrderId, lines, forEmployeeId) {
+        var body = { four51OrderId: four51OrderId, lines: lines };
+        if (forEmployeeId) body.beneficiaryEmployeeId = forEmployeeId;
+        return authed('POST', '/checkout/check', body);
       },
 
       /**
@@ -590,6 +612,8 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
         if (!refusal) return [];
         var out = [];
         if (refusal.Message) out.push(refusal.Message);
+        // `/checkout` and `/checkout/check` refuse as `{ error, message, outstanding }`.
+        else if (refusal.message) out.push(refusal.message);
         angular.forEach(refusal.Errors || [], function(e) {
           if (e && e.Message && out.indexOf(e.Message) === -1) out.push(e.Message);
         });

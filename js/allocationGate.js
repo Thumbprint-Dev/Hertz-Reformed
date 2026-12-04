@@ -147,6 +147,18 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
       return messages.length ? messages.join(' ') : 'That order exceeds your uniform allocation.';
     }
 
+    /**
+     * A refusal in the shape Four51's own errors take, `{ Message }`.
+     *
+     * Every caller of Order.save and Order.submit in this theme shows `ex.Message`
+     * (cartCtrl.js, checkOutViewCtrl.js, minicart.js, ordershipping.js, categoryCtrl.js).
+     * The gate used to pass a bare string, which has no `Message`, so on the cart and
+     * checkout pages an allocation refusal blocked the save and showed nothing at all.
+     */
+    function refusal(err) {
+      return { Message: refusalMessage(err) };
+    }
+
     Order.save = function(order, success, error) {
       var orderId = order && order.ID;
 
@@ -210,7 +222,7 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
         })
         .catch(function(err) {
           if (err && err.status === 409) {
-            if (angular.isFunction(error)) error(refusalMessage(err));
+            if (angular.isFunction(error)) error(refusal(err));
             return;
           }
           // Unreachable or broken: let commerce continue and let reconciliation catch it.
@@ -280,28 +292,55 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
     Order.submit = function(order, success, error) {
       var orderId = order && order.ID;
 
-      submit(order, function(saved) {
-        if (Allocation.isEnabled() && orderId) {
-          // Whose order it is comes from the cart when the tab has lost it, so an order
-          // checked out from a new tab is not recorded as the Champion's own.
-          beneficiaryOf(orderId)
-            .then(function(who) {
-              return Allocation.checkout(orderId, linesOf(order), who,
-                                         shipAddressOf(saved, order),
-                                         (saved && saved.ExternalID) || (order && order.ExternalID) || null);
-            })
-            .catch(function(err) {
-              if (window.console && console.warn) {
-                console.warn('allocation checkout failed; reconciliation will correct', err);
-              }
-            })
-            .finally(function() {
-              Allocation.clearOrderBeneficiary(orderId);
-            });
-        }
-        // The order is placed either way. Never hold a confirmation on our bookkeeping.
-        if (angular.isFunction(success)) success(saved);
-      }, error);
+      if (!Allocation.isEnabled() || !orderId) return place();
+
+      /*
+       * Ask before Four51 accepts the order (F3).
+       *
+       * `/checkout` below runs after the submit, so its refusals (decision 53: a required
+       * pool still has units) arrived when the order was already placed and could only be
+       * logged. `/checkout/check` asks the same question first and records nothing. A 409
+       * stops the submit and the checkout page shows why. Anything else (unreachable, 5xx,
+       * an older API without the route) places the order as before: failing closed would
+       * make our uptime a hard dependency of Four51's checkout (decision 79).
+       */
+      beneficiaryOf(orderId)
+        .then(function(who) { return Allocation.checkoutCheck(orderId, linesOf(order), who); })
+        .then(place, function(err) {
+          if (err && err.status === 409) {
+            if (angular.isFunction(error)) error(refusal(err));
+            return;
+          }
+          if (window.console && console.warn) {
+            console.warn('allocation checkout check unavailable; submitting unchecked', err);
+          }
+          place();
+        });
+
+      function place() {
+        submit(order, function(saved) {
+          if (Allocation.isEnabled() && orderId) {
+            // Whose order it is comes from the cart when the tab has lost it, so an order
+            // checked out from a new tab is not recorded as the Champion's own.
+            beneficiaryOf(orderId)
+              .then(function(who) {
+                return Allocation.checkout(orderId, linesOf(order), who,
+                                           shipAddressOf(saved, order),
+                                           (saved && saved.ExternalID) || (order && order.ExternalID) || null);
+              })
+              .catch(function(err) {
+                if (window.console && console.warn) {
+                  console.warn('allocation checkout failed; reconciliation will correct', err);
+                }
+              })
+              .finally(function() {
+                Allocation.clearOrderBeneficiary(orderId);
+              });
+          }
+          // The order is placed either way. Never hold a confirmation on our bookkeeping.
+          if (angular.isFunction(success)) success(saved);
+        }, error);
+      }
     };
 
 }]);

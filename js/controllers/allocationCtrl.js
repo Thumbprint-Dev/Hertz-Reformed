@@ -352,6 +352,24 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
     }
     $scope.alloc.recount = recount;
 
+    /**
+     * True when something is picked and every pool it comes from is a winter pool.
+     *
+     * Decision 76, ruling d: an order of winter items only (parka, beanie, snow pants) may be
+     * placed while required base items remain, because winter opens in October and is an
+     * add-on. The server makes the same call at checkout (orders/required.ts); this only
+     * keeps the button from refusing what the server would accept. An older API without
+     * `winter` on its pools reads as not-winter, which keeps the ordinary rule.
+     */
+    $scope.alloc.winterOnly = function() {
+      if (!$scope.alloc.totalPicked) return false;
+      var only = true;
+      angular.forEach($scope.alloc.pools, function(p) {
+        if ($scope.alloc.usedIn(p) > 0 && p.winter !== true) only = false;
+      });
+      return only;
+    };
+
     /** True while any picked item has a quantity but no size: Add to cart waits for it. */
     $scope.alloc.sizeMissing = anyWithoutSize;
 
@@ -771,7 +789,9 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
           if (FOR && !order.ID) Allocation.setPendingBeneficiary(FOR);
 
           var d = $q.defer();
-          Order.save(order, function(saved) { d.resolve(saved); }, function(message) {
+          Order.save(order, function(saved) { d.resolve(saved); }, function(ex) {
+            // The gate refuses as `{ Message }`, Four51's own error shape.
+            var message = ex && (ex.Message || (typeof ex === 'string' ? ex : null));
             d.reject({ local: message || 'That order could not be saved.' });
           });
           return d.promise;
