@@ -61,7 +61,14 @@
  * A promotional mug in the same cart as a polo is not an allocation item and this must not
  * pretend otherwise.
  */
-four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
+four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocation, $q, $timeout) {
+
+    /**
+     * How long Submit waits for the checkout pre-check before placing the order unchecked
+     * (fail open, decision 79). Long enough for a Cloud Run cold start, short enough that a
+     * hung API does not stall checkout.
+     */
+    var CHECK_TIMEOUT_MS = 4000;
 
     /**
      * Whose allocation this cart spends.
@@ -147,6 +154,18 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
       return messages.length ? messages.join(' ') : 'That order exceeds your uniform allocation.';
     }
 
+    /**
+     * A refusal in the shape Four51's own errors take, `{ Message }`.
+     *
+     * Every caller of Order.save and Order.submit in this theme shows `ex.Message`
+     * (cartCtrl.js, checkOutViewCtrl.js, minicart.js, ordershipping.js, categoryCtrl.js).
+     * The gate used to pass a bare string, which has no `Message`, so on the cart and
+     * checkout pages an allocation refusal blocked the save and showed nothing at all.
+     */
+    function refusal(err) {
+      return { Message: refusalMessage(err) };
+    }
+
     Order.save = function(order, success, error) {
       var orderId = order && order.ID;
 
@@ -210,7 +229,7 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
         })
         .catch(function(err) {
           if (err && err.status === 409) {
-            if (angular.isFunction(error)) error(refusalMessage(err));
+            if (angular.isFunction(error)) error(refusal(err));
             return;
           }
           // Unreachable or broken: let commerce continue and let reconciliation catch it.
@@ -280,28 +299,77 @@ four51.app.run(['Order', 'Allocation', '$q', function(Order, Allocation, $q) {
     Order.submit = function(order, success, error) {
       var orderId = order && order.ID;
 
-      submit(order, function(saved) {
-        if (Allocation.isEnabled() && orderId) {
-          // Whose order it is comes from the cart when the tab has lost it, so an order
-          // checked out from a new tab is not recorded as the Champion's own.
-          beneficiaryOf(orderId)
-            .then(function(who) {
-              return Allocation.checkout(orderId, linesOf(order), who,
-                                         shipAddressOf(saved, order),
-                                         (saved && saved.ExternalID) || (order && order.ExternalID) || null);
-            })
-            .catch(function(err) {
-              if (window.console && console.warn) {
-                console.warn('allocation checkout failed; reconciliation will correct', err);
-              }
-            })
-            .finally(function() {
-              Allocation.clearOrderBeneficiary(orderId);
-            });
+      if (!Allocation.isEnabled() || !orderId) return place();
+
+      /*
+       * Ask before Four51 accepts the order (F3).
+       *
+       * `/checkout` below runs after the submit, so its refusals (decision 53: a required
+       * pool still has units) arrived when the order was already placed and could only be
+       * logged. `/checkout/check` asks the same question first and records nothing. A 409
+       * stops the submit and the checkout page shows why. Anything else (unreachable, 5xx,
+       * an older API without the route) places the order as before: failing closed would
+       * make our uptime a hard dependency of Four51's checkout (decision 79).
+       *
+       * A hung API is "unreachable" too, so the whole question (the session exchange, whose
+       * cart it is, and the check itself) gets CHECK_TIMEOUT_MS. After that the order is
+       * placed exactly as on a 404, and whichever answer comes second is ignored: a 409 that
+       * arrives after the order was placed can no longer stop it.
+       */
+      var decided = false;
+      function once(fn) {
+        return function(x) {
+          if (decided) return;
+          decided = true;
+          $timeout.cancel(timer);
+          fn(x);
+        };
+      }
+      var timer = $timeout(once(function() {
+        if (window.console && console.warn) {
+          console.warn('allocation checkout check timed out after ' + CHECK_TIMEOUT_MS +
+                       ' ms; submitting unchecked');
         }
-        // The order is placed either way. Never hold a confirmation on our bookkeeping.
-        if (angular.isFunction(success)) success(saved);
-      }, error);
+        place();
+      }), CHECK_TIMEOUT_MS);
+
+      beneficiaryOf(orderId)
+        .then(function(who) { return Allocation.checkoutCheck(orderId, linesOf(order), who); })
+        .then(once(function() { place(); }), once(function(err) {
+          if (err && err.status === 409) {
+            if (angular.isFunction(error)) error(refusal(err));
+            return;
+          }
+          if (window.console && console.warn) {
+            console.warn('allocation checkout check unavailable; submitting unchecked', err);
+          }
+          place();
+        }));
+
+      function place() {
+        submit(order, function(saved) {
+          if (Allocation.isEnabled() && orderId) {
+            // Whose order it is comes from the cart when the tab has lost it, so an order
+            // checked out from a new tab is not recorded as the Champion's own.
+            beneficiaryOf(orderId)
+              .then(function(who) {
+                return Allocation.checkout(orderId, linesOf(order), who,
+                                           shipAddressOf(saved, order),
+                                           (saved && saved.ExternalID) || (order && order.ExternalID) || null);
+              })
+              .catch(function(err) {
+                if (window.console && console.warn) {
+                  console.warn('allocation checkout failed; reconciliation will correct', err);
+                }
+              })
+              .finally(function() {
+                Allocation.clearOrderBeneficiary(orderId);
+              });
+          }
+          // The order is placed either way. Never hold a confirmation on our bookkeeping.
+          if (angular.isFunction(success)) success(saved);
+        }, error);
+      }
     };
 
 }]);

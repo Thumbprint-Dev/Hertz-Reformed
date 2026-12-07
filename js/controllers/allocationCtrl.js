@@ -771,7 +771,9 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
           if (FOR && !order.ID) Allocation.setPendingBeneficiary(FOR);
 
           var d = $q.defer();
-          Order.save(order, function(saved) { d.resolve(saved); }, function(message) {
+          Order.save(order, function(saved) { d.resolve(saved); }, function(ex) {
+            // The gate refuses as `{ Message }`, Four51's own error shape.
+            var message = ex && (ex.Message || (typeof ex === 'string' ? ex : null));
             d.reject({ local: message || 'That order could not be saved.' });
           });
           return d.promise;
