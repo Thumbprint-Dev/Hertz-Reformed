@@ -4839,3 +4839,15 @@ table.hz-chart thead th { background: var(--sub); color: var(--ink); font-weight
 .btn-primary:focus-visible, .btn-info:focus-visible, .logonBtn:focus-visible, .btn-default:focus-visible {
   outline: 2px solid var(--btn-ink); outline-offset: 2px;
 }
+
+/* A product /me/catalog says this person cannot order right now (DB-only storefront):
+   shown, so the range is visible, but dimmed and not clickable. */
+.hz-not-orderable .well { opacity: .5; }
+.hz-not-orderable .well, .hz-not-orderable .well a { pointer-events: none; cursor: default; }
+.hz-not-orderable-label {
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: var(--hz-font, 'Open Sans', sans-serif);
+  font-size: var(--fs-sm, 13px);
+  color: var(--hz-muted, #5f6778);
+}
