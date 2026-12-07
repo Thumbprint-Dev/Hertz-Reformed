@@ -1,5 +1,5 @@
-four51.app.controller('Four51Ctrl', ['$scope', '$route', '$location', 'Punchout', '$451', 'User', 'Order', 'Security', 'OrderConfig', 'Category', 'AppConst','XLATService', 'GoogleAnalytics', 'OrderSearchCriteria', 'SpendingAccount',
-function ($scope, $route, $location, Punchout, $451, User, Order, Security, OrderConfig, Category, AppConst, XLATService, GoogleAnalytics, OrderSearchCriteria, SpendingAccount) {
+four51.app.controller('Four51Ctrl', ['$scope', '$route', '$location', 'Punchout', '$451', 'User', 'Order', 'Security', 'OrderConfig', 'Category', 'AppConst','XLATService', 'GoogleAnalytics', 'OrderSearchCriteria', 'SpendingAccount', '$q', 'Allocation', 'AllocationFlags',
+function ($scope, $route, $location, Punchout, $451, User, Order, Security, OrderConfig, Category, AppConst, XLATService, GoogleAnalytics, OrderSearchCriteria, SpendingAccount, $q, Allocation, AllocationFlags) {
 	$scope.AppConst = AppConst;
 	$scope.scroll = 0;
 	$scope.isAnon = $451.isAnon; //need to know this before we have access to the user object
@@ -74,41 +74,45 @@ function ($scope, $route, $location, Punchout, $451, User, Order, Security, Orde
     //Punchout
     $scope.PunchoutSession = Punchout.punchoutSession;
 
+	/**
+	 * Set the user flags from the allocation API (DB-only storefront: no Four51 groups).
+	 *
+	 * Same flag names as before, so templates are unchanged: brand from /me/profile,
+	 * FT/PT from its employmentType, LAX / cold / no-bottoms from /me/entitlement, and
+	 * Champion / Insights from the session's roles. Each call may fail on its own; its
+	 * flags are then false. `allocationFlagsLoaded` turns true once, either way, for code
+	 * that has to wait for the brand (the category fan-out).
+	 */
+	function loadAllocationFlags() {
+		if (!Allocation.isEnabled()) {
+			AllocationFlags.applyFlags($scope, AllocationFlags.computeFlags({}));
+			$scope.allocationFlagsLoaded = true;
+			return;
+		}
+		function orNull(p) { return p.then(null, function() { return null; }); }
+		$q.all([
+			orNull(Allocation.whoAmI()),
+			orNull(Allocation.profile()),
+			orNull(Allocation.entitlement())
+		]).then(function(r) {
+			var flags = AllocationFlags.computeFlags({
+				roles: r[0] && r[0].roles,
+				profile: r[1],
+				entitlement: r[2]
+			});
+			AllocationFlags.applyFlags($scope, flags);
+			$scope.allocationFlagsLoaded = true;
+		});
+	}
+
 	function init() {
 		if (Security.isAuthenticated()) {
 			User.get(function (user) {
 				$scope.user = user;
         $scope.adminMember = false;
-				angular.forEach($scope.user.Groups, function(group){
-					if(group.Name == "01_Hertz"){
-						$scope.hertzUser = true;
-					} else if (group.Name == "02_Dollar/Thrifty") {
-                        $scope.dollarUser = true;
-					} else if (group.Name == "03_Thrifty") {
-                        $scope.thriftyUser = true;
-                    } else if (group.Name == "1_Full-Time") {
-                        $scope.fulltimeUser = true;
-                    } else if (group.Name == "2_Part-Time") {
-                        $scope.partimeUser = true;
-                    } else if (group.Name == "8_LAX") {
-                        $scope.laxUser = true;
-                    } else if (group.Name == "3_WarmWeather") {
-                        $scope.warmUser = true;
-                    } else if (group.Name == "4_ColdWeather") {
-                        $scope.coldUser = true;
-                    } else if (group.Name == "5_Hertz Uniform Champions") {
-                        $scope.hertzChampionUser = true;
-                    } else if (group.Name == "6_Dollar Uniform Champions") {
-                        $scope.dollarChampionUser = true;
-                    } else if (group.Name == "7_Thrifty Uniform Champions") {
-                        $scope.thriftyChampionUser = true;
-				    } else if (group.Name == "9_No Bottoms") {
-                        $scope.noBottomsUser = true;
-				    } else if (group.Name == "Insights") {
-                        $scope.insightsUser = true;
-				    }
-                    
-				});
+                // User flags (brand, FT/PT, LAX, cold, no bottoms, Champion, Insights) come
+                // from the allocation API, not from Four51 group names. See loadAllocationFlags.
+                loadAllocationFlags();
 
                 $scope.user.Culture.CurrencyPrefix = XLATService.getCurrentLanguage(user.CultureUI, user.Culture.Name)[1];
                 $scope.user.Culture.DateFormat = XLATService.getCurrentLanguage(user.CultureUI, user.Culture.Name)[2];

@@ -118,28 +118,32 @@ four51.app.config(['$routeProvider', '$locationProvider', function($routeProvide
  * outcome than a blank one, and this is a UX gate rather than a security boundary: the
  * addresses in question are the user's own, and nothing secret is behind it.
  *
- * ## Two sources of truth, deliberately
+ * ## Roles, not group names (DB-only storefront)
  *
- * `Allocation.hasRole` is the real answer, because champion status lives in our database,
- * but it reads a cached identity that is empty until the session exchange has happened,
- * so on a cold load straight into /addresses it would refuse a genuine champion. The
- * Four51 group match resolves through `User.get` and covers exactly that case. Either
- * passes.
+ * Champion and Insights status live in our database and reach the browser as the
+ * session's roles. Four51 group names are no longer read. `Allocation.whoAmI` runs the
+ * session exchange first when it has not happened yet, so a cold load straight into
+ * /addresses still sees a genuine Champion. If the exchange fails the guard refuses:
+ * these pages are not for everyone, and the default is the safe one.
  */
-four51.app.run(['$rootScope', '$location', 'User', 'Allocation',
-    function($rootScope, $location, User, Allocation) {
+four51.app.run(['$rootScope', '$location', 'User', 'Allocation', 'AllocationFlags',
+    function($rootScope, $location, User, Allocation, AllocationFlags) {
+        // Send the shopper to `elsewhere` unless their session roles allow `path`.
+        function guardByRole(path, elsewhere) {
+            function refuse() { $location.path(elsewhere).replace(); }
+            if (!Allocation.isEnabled()) { refuse(); return; }
+            Allocation.whoAmI().then(function(identity) {
+                if (AllocationFlags.routeAllowed(path, identity && identity.roles) === false) refuse();
+            }, refuse);
+        }
+
         $rootScope.$on('$routeChangeStart', function(event, next) {
             var path = next && next.$$route && next.$$route.originalPath;
 
-            // The Insights dashboards, for the Insights group. Same shape as the address
+            // The Insights dashboards, for the `insights` role. Same shape as the address
             // guard below, and the same reason it is not a resolve.
             if (path === '/insights/') {
-                User.get(function(user) {
-                    var insights = user && user.Groups && user.Groups.some(function(g) {
-                        return g.Name === 'Insights';
-                    });
-                    if (!insights) $location.path('/catalog').replace();
-                });
+                guardByRole(path, '/catalog');
                 return;
             }
 
@@ -157,17 +161,7 @@ four51.app.run(['$rootScope', '$location', 'User', 'Allocation',
 
             if (!path || path.indexOf('/address') !== 0) return;
 
-            User.get(function(user) {
-                var byGroup = user && user.Groups && user.Groups.some(function(g) {
-                    return g.Name === '5_Hertz Uniform Champions'
-                        || g.Name === '6_Dollar Uniform Champions'
-                        || g.Name === '7_Thrifty Uniform Champions';
-                });
-                var byRole = Allocation.hasRole('champion') || Allocation.hasRole('admin');
-                if (byGroup || byRole) return;
-
-                // Their own details, which is what they were probably after.
-                $location.path('/admin').replace();
-            });
+            // Their own details, which is what they were probably after.
+            guardByRole(path, '/admin');
         });
     }]);

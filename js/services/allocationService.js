@@ -31,8 +31,8 @@
  * page and this token authorises spending someone's allocation. In-memory means it dies
  * with the tab, and re-exchanging is cheap.
  */
-four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationConfig', 'Security', 'User',
-  function($q, $rootScope, $timeout, AllocationConfig, Security, User) {
+four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationConfig', 'AllocationFlags', 'Security', 'User',
+  function($q, $rootScope, $timeout, AllocationConfig, AllocationFlags, Security, User) {
 
     // The next new cart's beneficiary, held until the gate claims it. See setPendingBeneficiary.
     var pendingBeneficiary = null;
@@ -221,21 +221,14 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
             _tokenAt = Date.now();
             _identity = { employeeId: data.employeeId, roles: data.roles || [] };
 
-            // Tell the rest of the theme, which asks a different question.
-            //
-            // `hertzChampionUser` is set in Four51Ctrl by matching the user's Four51 group
-            // name against the literal string "5_Hertz Uniform Champions", and it gates the
-            // FAQ link in the header and hamburger navs, the footer, and Remove in the
-            // cart. Champion status in this system is decided by our database, not by a
-            // group name, so the two disagree the moment a group is renamed or a champion
-            // is set up in one place and not the other — and the symptom is a champion who
-            // has the champion landing page and no champion nav.
-            //
-            // One fact, two readers. This makes the API the source and leaves the group
-            // match in place as a fallback, so nothing that works today stops working.
-            if ((_identity.roles || []).indexOf('champion') > -1) {
-              $rootScope.hertzChampionUser = true;
-            }
+            // Tell the rest of the theme. Champion and Insights status live in our
+            // database and reach the browser as session roles; Four51 group names are no
+            // longer read (DB-only storefront). Four51Ctrl sets the full flag set from the
+            // same roles; this covers a view that renders before it does.
+            var roleFlags = AllocationFlags.roleFlags(_identity.roles);
+            Object.keys(roleFlags).forEach(function(name) {
+              if (roleFlags[name]) $rootScope[name] = true;
+            });
 
             _pending = null;
             return _token;
@@ -616,6 +609,15 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
        * champion who has been stood down loses the entries on their next session.
        */
       identity: function() { return _identity; },
+
+      /**
+       * The identity, after a session exchange if there has not been one yet. Resolves
+       * `{ employeeId, roles }`; rejects only when the exchange does. What the route
+       * guards use, because `identity()` is empty on a cold load straight into a page.
+       */
+      whoAmI: function() {
+        return session().then(function() { return _identity; });
+      },
 
       hasRole: function(role) {
         return (_identity.roles || []).indexOf(role) > -1;
