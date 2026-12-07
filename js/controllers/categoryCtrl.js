@@ -1,8 +1,64 @@
 /// Sep 11th
 
-four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '$451', '$timeout', 'Order', 'Category', 'Product', 'Variant', 'Nav', '$modal', 'OrderSearchCriteria', 'User',
-    function ($routeParams, $sce, $scope, $q, $451, $timeout, Order, Category, Product, Variant, Nav, $modal, OrderSearchCriteria, User) {
+four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '$451', '$timeout', 'Order', 'Category', 'Product', 'Variant', 'Nav', '$modal', 'OrderSearchCriteria', 'User', 'Allocation', 'KitRules',
+    function ($routeParams, $sce, $scope, $q, $451, $timeout, Order, Category, Product, Variant, Nav, $modal, OrderSearchCriteria, User, Allocation, KitRules) {
         $scope.productLoadingIndicator = true;
+
+        // ---- Kit quantities and catalog from the database (DB-only storefront, PR 5) ----
+        //
+        // `kit` (polo split, bottoms rows, outerwear) comes from /me/entitlement and
+        // `hzCatalog` from /me/catalog, both for whoever this cart is for: the Champion's
+        // beneficiary on an on-behalf cart, otherwise the shopper. Until they arrive, or if
+        // the API fails, `kit.loaded` is false and the product list is not filtered; the
+        // server-side cart gate stays the authority either way.
+        $scope.kit = KitRules.kitCounts(null);
+        $scope.hzCatalog = null;
+        var rawProducts = null;
+
+        function setProducts(list) {
+            rawProducts = list || [];
+            $scope.products = KitRules.applyCatalog(rawProducts, $scope.hzCatalog);
+            $scope.groupedProducts = createProductGroups($scope.products);
+            $scope.productCount = $scope.products.length;
+        }
+
+        function beneficiaryId() {
+            var orderId = ($scope.currentOrder && $scope.currentOrder.ID) || ($scope.user && $scope.user.CurrentOrderID);
+            return orderId ? Allocation.orderBeneficiary(orderId) : null;
+        }
+
+        function loadAllocationData() {
+            if (!Allocation.isEnabled()) return;
+            var forId = beneficiaryId();
+            Allocation.entitlement(forId).then(function(ent) {
+                $scope.kit = KitRules.kitCounts(ent);
+                $scope.kit.brand = ent && ent.brand;
+            }, function() { /* keep the empty kit; the cart gate still meters */ });
+            Allocation.catalog(forId).then(function(cat) {
+                $scope.hzCatalog = cat;
+                if (rawProducts) setProducts(rawProducts);
+            }, function() { $scope.hzCatalog = null; });
+        }
+        loadAllocationData();
+        // The cart (and so its beneficiary) is often known only after the first digest,
+        // and a Champion may switch to an on-behalf cart: read again for the new subject.
+        var lastSubject = beneficiaryId();
+        $scope.$watch(function() { return beneficiaryId(); }, function(subject) {
+            if (subject === lastSubject) return;
+            lastSubject = subject;
+            loadAllocationData();
+        });
+
+        /**
+         * `HZ` or `DT` for the kit SKUs, from the brand of whoever the cart is for
+         * (/me/entitlement, then /me/catalog), not the brand groups. The flag from
+         * Four51Ctrl (the shopper's own brand) is the last resort.
+         */
+        function brandSuffix() {
+            var brand = ($scope.kit && $scope.kit.brand) || ($scope.hzCatalog && $scope.hzCatalog.brand);
+            if (brand) return KitRules.brandSuffix(brand);
+            return $scope.dollarUser ? 'DT' : 'HZ';
+        }
         $scope.settings = {
             currentPage: 1,
             pageSize: 100
@@ -313,8 +369,7 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
         results.forEach(function (r) {
             merged = merged.concat(r);
         });
-        $scope.products = merged;
-        $scope.groupedProducts = createProductGroups($scope.products);
+        setProducts(merged);
         console.log('^^^^', $scope.groupedProducts)
         // FIX: "count" is out of scope here
         $scope.productCount = $scope.products.length;
@@ -394,9 +449,7 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
       $scope.searchLoading = true;
       Product.search(null, null, null, function (products, count) {
         console.log('search callback', count, products);
-        $scope.products = products || [];
-        $scope.groupedProducts = createProductGroups($scope.products);
-        $scope.productCount = (typeof count === 'number') ? count : $scope.products.length;
+        setProducts(products || []);
         $scope.productLoadingIndicator = false;
         $scope.searchLoading = false;
       }, $scope.settings.currentPage, $scope.settings.pageSize);
@@ -772,10 +825,7 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
               }
               else if (field.Name === 'Size_Hertz_Choice_Hat') {
                   // Hat doesn't have sizes, just use base SKU
-                  var company = 'HZ';
-                  if ($scope.dollarUser) {
-                      company = 'DT';
-                  }
+                  var company = brandSuffix();
                   var hatInteropID = `HTZ-RFHAT-${company}`;
                   // Prevent duplicates if hat already came from auto-added kit items
                   if (!autoAddedInteropIDs[hatInteropID]) {
@@ -788,10 +838,7 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
               }
               else if (field.Name === 'Size_Hertz_Choice_Beanie') {
                   // Beanie doesn't have sizes, just use base SKU
-                  var company = 'HZ';
-                  if ($scope.dollarUser) {
-                      company = 'DT';
-                  }
+                  var company = brandSuffix();
                   var beanieInteropID = `HTZ-BEANIE-${company}`;
                   // Prevent duplicates if beanie already came from auto-added kit items
                   if (!autoAddedInteropIDs[beanieInteropID]) {
@@ -804,17 +851,10 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
               }
               else if (field.Name === 'Size_Hertz_Choice_Top_SS') {
                 var style = selectedProducts['Hertz_Choice_Top_Gender'];
-                var ssQuantity = 2;
-                if ($scope.fulltimeUser) {
-                  ssQuantity = 3;
-                } else if ($scope.laxUser) {
-                  ssQuantity = 4;
-                }
-                var company = 'HZ'
-                if ($scope.dollarUser) {
-                  company = 'DT';
-              }
-                interopIDs.push({
+                // From the Polos pool (/me/entitlement), not the FT / PT / LAX group.
+                var ssQuantity = $scope.kit.ssPolos;
+                var company = brandSuffix();
+                if (ssQuantity > 0) interopIDs.push({
                     interopID: `HTZ-POLOSS-${style}-${company}-${option.Value}`,
                     quantity: ssQuantity
                 }); 
@@ -827,18 +867,11 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
                   // Part-Time 2 short sleeve and 1 long sleeve; partimeUser === true
                   // Lax 4 short sleeves and 2 long sleeve; laxUser === true
                     var style = selectedProducts['Hertz_Choice_Top_Gender'];
-                    var lsQuantity = 1;
-                    if ($scope.fulltimeUser) {
-                      lsQuantity = 2;
-                    } else if ($scope.laxUser) {
-                      lsQuantity = 2;
-                    }
-                    var company = 'HZ'
-                    if ($scope.dollarUser) {
-                      company = 'DT';
-                  }
+                    // From the Polos pool (/me/entitlement), not the FT / PT / LAX group.
+                    var lsQuantity = $scope.kit.lsPolos;
+                    var company = brandSuffix();
   
-                    interopIDs.push({
+                    if (lsQuantity > 0) interopIDs.push({
                         interopID: `HTZ-POLOLS-${style}-${company}-${option.Value}`,
                         quantity: lsQuantity 
                     }); 
@@ -919,6 +952,28 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
           });
         });
         
+        // The kit is sized from the allocation. Without it there is nothing to size by,
+        // so stop rather than add a kit with no polos.
+        $scope.kitNotice = null;
+        if (Allocation.isEnabled() && !$scope.kit.loaded) {
+          $scope.kitNotice = 'Your allocation could not be loaded. Refresh the page and try again.';
+          $scope.displayLoadingIndicator = false;
+          $scope.isAddingToCart = false;
+          return;
+        }
+
+        // Leave out anything /me/catalog says this person cannot order (not in their kit,
+        // the other brand, or no units left). The cart gate would refuse it anyway.
+        var split = KitRules.splitOrderable(allProducts.map(function(p) {
+          return p.product && p.product.InteropID;
+        }), $scope.hzCatalog);
+        if (split.refused.length) {
+          allProducts = allProducts.filter(function(p) {
+            return split.refused.indexOf(p.product && p.product.InteropID) === -1;
+          });
+          $scope.kitNotice = 'Not added, not in your allocation: ' + split.refused.join(', ');
+        }
+
         var tempOrder = angular.copy($scope.currentOrder);
         var inventoryErrors = [];
         

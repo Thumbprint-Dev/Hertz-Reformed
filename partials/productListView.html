@@ -596,11 +596,7 @@
 				  </div>
   
 
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && !coldUser && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 short sleeves shirts and 2 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && coldUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 short sleeves shirts and 2 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && !coldUser && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 2 short sleeves shirts and 1 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && coldUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 2 short sleeves shirts and 1 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="laxUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 4 short sleeves shirts and 2 long sleeve shirts.</span></p>
+			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/><span ng-show="kit.loaded">You'll be allocated {{kit.ssPolos}} short sleeve shirts and {{kit.lsPolos}} long sleeve shirts.</span></span></p>
 
 				<div class="row" ng-show="uniformStep === 1" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 					<div class="col-xs-12 col-sm-12 col-md-6 col-lg-3">
@@ -688,12 +684,8 @@
 			  </div>
 
 <!-- Hertz Bottoms -->
-<div ng-hide="noBottomsUser === true" ng-show="uniformStep === 2">
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && !coldUser">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 5 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && coldUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 5 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && !coldUser">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && coldUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="laxUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 6 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
+<div ng-hide="noBottomsUser === true || (kit.loaded && kit.bottoms === 0)" ng-show="uniformStep === 2">
+<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/><span ng-show="kit.loaded">You'll be allocated {{kit.bottoms}} bottoms.</span><br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
 <div class="row" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 	<div class="col-xs-12 col-sm-12 col-md-6 col-lg-3">
 		<img ng-src="https://thumbprint.com/four51_images/Hertz/HTZ-CARGOPANT-M-UV.jpg" srcFull="https://thumbprint.com/four51_images/Hertz/HTZ-CARGOPANT-M-UV.jpg" class="FloorPlanImage kit_img" title="click to enlarge">
@@ -803,7 +795,7 @@
 	</div>
 </div>
 
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 1">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -829,7 +821,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 2">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -855,7 +847,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 3">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -881,7 +873,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'})[0] || {Value:''}).Value" ng-hide="partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 4">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -907,7 +899,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'})[0] || {Value:''}).Value" ng-hide="partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 5">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -933,7 +925,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'})[0] || {Value:''}).Value" ng-show="laxUser === true" ng-hide="fulltimeUser === true || partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 6">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1026,16 +1018,15 @@
 	</div>
   </div>
 
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="fulltimeUser === true && coldUser === true && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="partimeUser === true && coldUser === true && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-hide="(fulltimeUser === true && coldUser === true) || (partimeUser === true && coldUser === true) || uniformStep !== 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat.<br/>The hat has a velcro closure in the back for adjusting size.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Hats are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
+  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="kit.outerwear.show && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
+  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-hide="kit.outerwear.show || uniformStep !== 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat.<br/>The hat has a velcro closure in the back for adjusting size.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Hats are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
   <div style="padding-bottom: 20px;text-align: center;" class="row" ng-show="uniformStep === 3">
 	<div class="row" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4">
 			<img class="kit_img" src="https://thumbprint.com/four51_images/Hertz/Hertz_Reflective_Hat.jpg" alt="">
 			<p class="kit_txt">Hertz Reflective Hat</p>
 		</div>
-		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4" ng-show="coldUser === true">
+		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4" ng-show="kit.outerwear.show">
 			<img class="kit_img" src="https://thumbprint.com/four51_images/Hertz/Hertz_Black_Beanie.jpg" alt="">
 			<p class="kit_txt">Hertz Black Beanie (cold climates only)</p>
 		</div>
@@ -1055,7 +1046,7 @@
 		  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 		</div>
 	</div>
-	<div class="row" style="" ng-show="coldUser === true">
+	<div class="row" style="" ng-show="kit.outerwear.show">
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12" ng-repeat="field in user.CustomFields | filter:{Name:'Size_Hertz_Choice_Beanie'}">
 		  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 		</div>
@@ -1087,7 +1078,7 @@
 						<span class="uniform-summary-label">Long Sleeve Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Top_LS'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
-					<div class="uniform-summary-row" ng-repeat="n in [1,2,3,4,5,6]" ng-show="((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value">
+					<div class="uniform-summary-row" ng-repeat="n in [1,2,3,4,5,6]" ng-show="n <= kit.bottoms && ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value">
 						<span class="uniform-summary-label">Bottom {{$index + 1}}</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value }}</span>
 					</div>
@@ -1107,7 +1098,7 @@
 						<span class="uniform-summary-label">Hat Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Hat'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
-					<div class="uniform-summary-row" ng-show="coldUser === true">
+					<div class="uniform-summary-row" ng-show="kit.outerwear.show">
 						<span class="uniform-summary-label">Beanie Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Beanie'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
@@ -1125,6 +1116,7 @@
 					</div>
 					<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12" 
      ng-hide="totalOrderCount > 0 && !hertzChampionUser && user.Email !== 'hz199748@hertz.net'">
+  <div class="hz-alert" ng-show="kitNotice"><p>{{kitNotice}}</p></div>
   <input class="btn save-button allocation-submit" 
          type="submit" 
          value="Add to Cart"
@@ -1168,11 +1160,7 @@
 
   
 
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && !coldUser && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 short sleeves shirts and 2 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && coldUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 short sleeves shirts and 2 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && !coldUser && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 2 short sleeves shirts and 1 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && coldUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 2 short sleeves shirts and 1 long sleeve shirts.</span></p>
-			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="laxUser === true && uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 4 short sleeves shirts and 2 long sleeve shirts.</span></p>
+			<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="uniformStep === 1">Select your Tops<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/><span ng-show="kit.loaded">You'll be allocated {{kit.ssPolos}} short sleeve shirts and {{kit.lsPolos}} long sleeve shirts.</span></span></p>
 
 				<div class="row" ng-show="uniformStep === 1" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 					<div class="col-xs-12 col-sm-12 col-md-6 col-lg-3">
@@ -1260,12 +1248,8 @@
 			  </div>
 
 <!-- Dollar/Thrifty Bottoms -->
-<div ng-hide="noBottomsUser === true" ng-show="uniformStep === 2">
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && !coldUser">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 5 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="fulltimeUser === true && coldUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 5 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && !coldUser">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="partimeUser === true && coldUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 3 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
-<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;" ng-show="laxUser === true">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/>You'll be allocated 6 bottoms.<br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
+<div ng-hide="noBottomsUser === true || (kit.loaded && kit.bottoms === 0)" ng-show="uniformStep === 2">
+<p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;">Select your Bottoms<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size or style from the list that appears.<br/>If you are between sizes or prefer a more relaxed fit, we recommend sizing up.<br/><span ng-show="kit.loaded">You'll be allocated {{kit.bottoms}} bottoms.</span><br/>You may select the same style and size, or choose different options as needed.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Shorts are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
 <div class="row" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 	<div class="col-xs-12 col-sm-12 col-md-6 col-lg-3">
 		<img ng-src="https://thumbprint.com/four51_images/Hertz/HTZ-CARGOPANT-M-UV.jpg" srcFull="https://thumbprint.com/four51_images/Hertz/HTZ-CARGOPANT-M-UV.jpg" class="FloorPlanImage kit_img" title="click to enlarge">
@@ -1375,7 +1359,7 @@
 	</div>
 </div>
 
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 1">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_1'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1401,7 +1385,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 2">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_2'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1427,7 +1411,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'})[0] || {Value:''}).Value">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 3">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_3'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1453,7 +1437,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'})[0] || {Value:''}).Value" ng-hide="partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 4">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_4'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1479,7 +1463,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'})[0] || {Value:''}).Value" ng-hide="partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 5">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_5'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1505,7 +1489,7 @@
 		<customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
   </div>
-  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'})[0] || {Value:''}).Value" ng-show="laxUser === true" ng-hide="fulltimeUser === true || partimeUser === true">
+  <div class="row" ng-init="bottomChoice = ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'})[0] || {Value:''}).Value" ng-show="kit.bottoms >= 6">
 	<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6" ng-repeat="field in user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_6'}">
 	  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 	</div>
@@ -1598,16 +1582,15 @@
 	</div>
   </div>
 
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="fulltimeUser === true && coldUser === true && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="partimeUser === true && coldUser === true && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
-  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-hide="(fulltimeUser === true && coldUser === true) || (partimeUser === true && coldUser === true) || uniformStep !== 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat.<br/>The hat has a velcro closure in the back for adjusting size.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Hats are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
+  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-show="kit.outerwear.show && uniformStep === 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat & beanie.<br/>The hat has a velcro closure in the back for adjusting size.</span></p>
+  <p class="kit-headers" style="text-align: center; font-weight: 600; font-size: 18px;margin-bottom: 0;padding-top: 10px;margin-top: 25px;" ng-hide="kit.outerwear.show || uniformStep !== 3">Additional Items<br/><span style="font-size: 15px;font-weight: 100;">Click the small arrow next to the box, then select your size.<br/>Each employee will receive 1 belt. Employees who work outdoors may also select a hat.<br/>The hat has a velcro closure in the back for adjusting size.<br/><strong style="color: #d32f2f; font-weight: bold;">Please keep in mind: Hats are permitted for outdoor work only and are not allowed indoors.</strong></span></p>
   <div style="padding-bottom: 20px;text-align: center;" class="row" ng-show="uniformStep === 3">
 	<div class="row" style="text-align:center;display: flex;justify-content: center;flex-wrap: wrap;">
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4">
 			<img class="kit_img" src="https://thumbprint.com/four51_images/Hertz/Dollar_Thrifty_Reflective_Hat.jpg" alt="">
 			<p class="kit_txt">Dollar Thrifty Reflective Hat</p>
 		</div>
-		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4" ng-show="coldUser === true">
+		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-4" ng-show="kit.outerwear.show">
 			<img class="kit_img" src="https://thumbprint.com/four51_images/Hertz/Dollar_Thrifty_Black_Beanie.jpg" alt="">
 			<p class="kit_txt">Dollar Thrifty Black Beanie</p>
 		</div>
@@ -1627,7 +1610,7 @@
 		  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 		</div>
 	</div>
-	<div class="row" style="" ng-show="coldUser === true">
+	<div class="row" style="" ng-show="kit.outerwear.show">
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12" ng-repeat="field in user.CustomFields | filter:{Name:'Size_Hertz_Choice_Beanie'}">
 		  <customselectionfield customfield="field" ng-if="field.ControlType == 'Selection'" ng-required="field.IsRequired" />
 		</div>
@@ -1659,7 +1642,7 @@
 						<span class="uniform-summary-label">Long Sleeve Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Top_LS'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
-					<div class="uniform-summary-row" ng-repeat="n in [1,2,3,4,5,6]" ng-show="((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value">
+					<div class="uniform-summary-row" ng-repeat="n in [1,2,3,4,5,6]" ng-show="n <= kit.bottoms && ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value">
 						<span class="uniform-summary-label">Bottom {{$index + 1}}</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Hertz_Choice_Bottom_' + n})[0] || {}).Value }}</span>
 					</div>
@@ -1679,7 +1662,7 @@
 						<span class="uniform-summary-label">Hat Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Hat'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
-					<div class="uniform-summary-row" ng-show="coldUser === true">
+					<div class="uniform-summary-row" ng-show="kit.outerwear.show">
 						<span class="uniform-summary-label">Beanie Size</span>
 						<span class="uniform-summary-value">{{ ((user.CustomFields | filter:{Name:'Size_Hertz_Choice_Beanie'})[0] || {Value:'Not selected'}).Value }}</span>
 					</div>
@@ -1707,6 +1690,7 @@
       <!-- Add to Cart: hidden and disabled until disclaimer is checked -->
 <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12"
      ng-hide="totalOrderCount > 0 && !hertzChampionUser && user.Email !== 'hz199748@hertz.net'">
+  <div class="hz-alert" ng-show="kitNotice"><p>{{kitNotice}}</p></div>
   <input class="btn save-button allocation-submit"
          type="submit"
          value="Add to Cart"
@@ -1756,10 +1740,11 @@
 	  </div>
 	  <ul style="display: flex;justify-content: center;flex-wrap: wrap;">
 		<loadingindicator ng-show="searchLoading" title="{{'Please wait while we fetch all products' | r | xlat}}" />
-		<li class="inline gallery" id="451_lst_prod" ng-repeat="product in products | paginate:(settings.currentPage-1) * settings.pageSize | limitTo:settings.pageSize | orderBy:sorter:direction" style="margin: 25px;">
+		<li class="inline gallery" id="451_lst_prod" ng-repeat="product in products | paginate:(settings.currentPage-1) * settings.pageSize | limitTo:settings.pageSize | orderBy:sorter:direction" style="margin: 25px;" ng-class="{'hz-not-orderable': product.hzOrderable === false}">
 		  <div class="well" style="border:none;border-radius: 30px;">
 			<shortproductviewgallery p="product" user="user" />
 		  </div>
+		  <p class="hz-not-orderable-label" ng-show="product.hzOrderable === false">Not available to order</p>
 		</li>
 	  </ul>
 	</nav>
