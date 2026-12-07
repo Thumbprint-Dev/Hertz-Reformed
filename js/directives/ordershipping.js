@@ -1,4 +1,4 @@
-four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressList', 'Allocation', function(Order, Shipper, Address, AddressList, Allocation) {
+four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressList', 'Allocation', 'ShipToRules', function(Order, Shipper, Address, AddressList, Allocation, ShipToRules) {
 	var obj = {
 		restrict: 'AE',
 		templateUrl: 'partials/controls/orderShipping.html',
@@ -7,8 +7,8 @@ four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressLi
 			$scope.shipaddress = { Country: 'US', IsShipping: true, IsBilling: false };
 			$scope.shippingAddressConfirmed = false;
 
-			// F2: the ship-to rule from the allocation API (GET /me/ship-to). CS1 is locked to
-			// their location's Address List address; CS2 and Champions choose from the list.
+			// F2: the ship-to rule from the allocation API (GET /me/ship-to): the person's
+			// location address. Since PR 6 only Champions choose (see canChooseShipTo).
 			// Shown, never enforced here: with the API unreachable or the person not set up the
 			// rule is null and the page behaves as Four51 assigns, which still offers only the
 			// Address List (no typed address for anyone).
@@ -18,15 +18,22 @@ four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressLi
 					.then(function(rule) { $scope.shipToRule = rule || null; })
 					.catch(function() { $scope.shipToRule = null; });
 			}
-			$scope.isShipLocked = function() {
-				return !!($scope.shipToRule && $scope.shipToRule.mode === 'dept_locked');
+			// PR 6 (DB-only storefront, Trevor 7 Dec): one fixed address for everyone, CS2
+			// included. Only a Uniform Champion picks from the Address List; for anyone else the
+			// picker, Change and multi-address are hidden and the address is read-only.
+			$scope.canChooseShipTo = function() {
+				return ShipToRules.canChoose($scope, (Allocation.identity() || {}).roles);
 			};
-			// A dept-locked order showing another address (Four51's assignment and the HR
-			// record disagree). Compared by the Address List name, which the Four51 upload uses.
+			$scope.isShipLocked = function() {
+				return !$scope.canChooseShipTo();
+			};
+			// The order shows an address that is not this person's location (Four51's
+			// assignment and the HR record disagree). Never for a Champion, who may pick any.
 			$scope.shipToMismatch = function() {
-				var rule = $scope.shipToRule, a = $scope.orderShipAddress;
-				return !!(rule && rule.mode === 'dept_locked' && rule.address && rule.address.name &&
-					a && a.ID && a.AddressName && a.AddressName !== rule.address.name);
+				return ShipToRules.mismatch($scope.shipToRule, $scope.orderShipAddress, $scope.canChooseShipTo());
+			};
+			$scope.shipToMissing = function() {
+				return ShipToRules.missingFixedAddress($scope.orderShipAddress, $scope.canChooseShipTo());
 			};
 			$scope.$on('event:AddressCancel', function() {
 				$scope.shipaddressform = false;

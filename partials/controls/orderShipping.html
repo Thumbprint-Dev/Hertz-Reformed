@@ -33,8 +33,9 @@
   <!-- The way to change the address sits on the heading line. Nobody types an address
        (Trevor, 24 Sep 2026; finish plan 1a, Rules rows 32 and 33): the custom-address form
        and both buttons that opened it are gone for everyone, whatever Four51's
-       CreateShipToAddress permission says. "Change" picks another Address List location and
-       is hidden for a dept-locked (CS1) employee, who ships to their own location only. -->
+       CreateShipToAddress permission says. "Change" picks another Address List location and,
+       since PR 6 (Trevor, 7 Dec), is shown to Uniform Champions only: everyone else, CS2
+       included, ships to their one fixed store address. -->
   <div class="hz-co-card-h hz-co-card-h--split" ng-click="showSuccessAlert = false">
     <h3 class="hz-co-card-t">{{'Shipping' | r | xlat}}</h3>
     <span class="hz-co-ship-acts">
@@ -53,19 +54,23 @@
       this card's errorMessage). No rule (not set up, or the API unreachable): nothing shown,
       and the card works as Four51 assigns.
     -->
-    <div class="hz-co-shiprule" ng-show="shipToRule.mode === 'dept_locked'">
+    <div class="hz-co-shiprule" ng-show="!canChooseShipTo()">
       <p class="hz-co-shiprule-t">Your uniform ships to your location</p>
       <p class="hz-co-shiprule-p">
         <span ng-show="shipToRule.address.name">{{shipToRule.address.name}}.</span>
         It follows the location on your HR record, so it cannot be changed here.
       </p>
     </div>
-    <div class="hz-co-shiprule" ng-show="shipToRule.mode === 'pick_from_list'">
+    <div class="hz-co-shiprule" ng-show="canChooseShipTo()">
       <p class="hz-co-shiprule-t">Choose a Hertz location</p>
       <p class="hz-co-shiprule-p">
         Uniforms ship to Hertz locations on the Address List. Search by location code or
         address, then pick one from the list.
       </p>
+    </div>
+    <div class="hz-co-alert hz-co-alert--bad" role="alert" ng-show="shipToMissing()">
+      <p>No shipping address is set up for you yet. Ask your manager or a Uniform Champion
+        to add your location before you order.</p>
     </div>
     <div class="hz-co-alert hz-co-alert--bad" role="alert" ng-show="shipToMismatch()">
       <p>This is not your location's address. Your uniform should go to
@@ -77,7 +82,7 @@
       <form name="cart_shipping" novalidate="">
 
         <div class="hz-co-switch"
-             ng-show="user.Permissions.contains('ShipToMultipleAddresses') && currentOrder.LineItems.length > 1">
+             ng-show="canChooseShipTo() && user.Permissions.contains('ShipToMultipleAddresses') && currentOrder.LineItems.length > 1">
           <button class="hz-co-toggle" type="button" ng-click="setSingleShipAddress()"
                   ng-class="{'is-on': !currentOrder.IsMultipleShip()}">
             {{'Single ' + ('Address' | r) | xlat}}
@@ -116,14 +121,14 @@
             `cart_shipping` and flip the form to valid — the opposite of what hiding it
             should mean. Hidden, it keeps its value and its validity.
           -->
-          <div ng-show="!orderShipAddress.ID || changeAddress || showResult">
+          <div ng-show="canChooseShipTo() && (!orderShipAddress.ID || changeAddress || showResult)">
             <largeshipaddresssearch></largeshipaddresssearch>
             <button class="hz-co-linkbtn" type="button"
                     ng-show="orderShipAddress.ID && changeAddress"
                     ng-click="changeAddress = false">Cancel</button>
           </div>
 
-          <div class="hz-co-alert hz-co-alert--bad" role="alert" ng-show="showResult">
+          <div class="hz-co-alert hz-co-alert--bad" role="alert" ng-show="canChooseShipTo() && showResult">
             Address not found. Type a location code or address, then choose the right
             shipping address when it appears.
           </div>
