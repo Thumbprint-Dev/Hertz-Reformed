@@ -43,7 +43,6 @@ function ($scope, $sce, $route, $location, $http, $timeout, User) {
         return new Promise((resolve, reject) => {
             User.login($scope.credentials, function(data) {
                 $timeout(function() {
-                    console.log('Login data:', data); // Debugging: Log the login response
                     if ($scope.credentials.Email) {
                         $scope.loginMessage = data.LogonInfoSent;
                         $scope.EmailNotFoundException = false;
@@ -83,52 +82,6 @@ function ($scope, $sce, $route, $location, $http, $timeout, User) {
         })
         .then(function(user) {
             $timeout(function() {
-                var currentDate = new Date();
-                var options = {
-                    timeZone: 'America/New_York',
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: false
-                };
-
-                var formatter = new Intl.DateTimeFormat('en-US', options);
-                var parts = formatter.formatToParts(currentDate);
-
-                var estDateString = `${parts.find(p => p.type === 'year').value}-${parts.find(p => p.type === 'month').value}-${parts.find(p => p.type === 'day').value}T${parts.find(p => p.type === 'hour').value}:${parts.find(p => p.type === 'minute').value}:${parts.find(p => p.type === 'second').value}`;
-
-                var webhookData = {
-                    username: user.Username,
-                    timestamp: estDateString,
-                    customField: 'Westminster Communities of FL',
-                    customField2: '100000102',
-                    customField3: user.Email,
-                    customField4: user.FirstName,
-                    customField5: user.LastName,
-                };
-
-                // Log the data being sent to the webhook
-                console.log('Sending data to proxy:', webhookData);
-
-                // Send user data to the proxy server
-                $http({
-                    method: 'POST',
-                    url: 'https://everstory-logon-b7b9c2ab647e.herokuapp.com/proxy', 
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: webhookData
-                })
-                .then(function(response) {
-                    console.log('Data sent to webhook successfully:', response.data);
-                })
-                .catch(function(error) {
-                    console.error('Error sending data to webhook:', error);
-                });
-
                 delete $scope.credentials;
             });
         })
