@@ -118,3 +118,50 @@ test('categoryCtrl has no hardcoded polo counts left', () => {
   assert.doesNotMatch(view, /allocated [0-9]+ (short|bottoms)/);
   assert.doesNotMatch(view, /fulltimeUser|partimeUser|laxUser|coldUser/);
 });
+
+// ---- cartLinePolicy from /me/catalog (DB #77) ----
+const cat = (mode, extra) => Object.assign({
+  champion: false, onBehalf: false,
+  products: [
+    { sku: 'HTZ-POLOSS', kind: 'allocation', orderable: true, remaining: 3 },
+    { sku: 'HTZ-BELT', kind: 'allocation', orderable: false, remaining: 0 },
+    { sku: 'HTZ-VEST', kind: 'champion_only', orderable: true },
+  ],
+}, mode === undefined ? {} : { cartLinePolicy: mode }, extra || {});
+const kit = ['HTZ-POLOSS-M', 'HTZ-BELT-L', 'DT-POLOSS-M', 'HTZ-VEST-M'];
+
+test('linePolicy reads cartLinePolicy; missing or unknown reads as report', () => {
+  assert.equal(K.linePolicy(cat('off')), 'off');
+  assert.equal(K.linePolicy(cat('report')), 'report');
+  assert.equal(K.linePolicy(cat('enforce')), 'enforce');
+  assert.equal(K.linePolicy(cat()), 'report');
+  assert.equal(K.linePolicy(cat('ENFORCE')), 'report');
+  assert.equal(K.linePolicy(null), 'report');
+});
+
+test('report, off and no field: kit lines split exactly as before (splitOrderable)', () => {
+  for (const mode of ['report', 'off', undefined]) {
+    const s = K.splitKitLines(kit, cat(mode));
+    const old = K.splitOrderable(kit, cat(mode));
+    assert.deepEqual(s.send, old.ok, String(mode));
+    assert.deepEqual(s.drop, old.refused, String(mode));
+    assert.deepEqual(s.send, ['HTZ-POLOSS-M']);
+  }
+});
+
+test('enforce: out-of-catalog lines go to the API (its refusal is shown); no units left is still dropped', () => {
+  const s = K.splitKitLines(kit, cat('enforce'));
+  assert.equal(s.mode, 'enforce');
+  // DT- is the other brand (no entry); the vest is Champion-only and this is not a Champion.
+  assert.deepEqual(s.send, ['HTZ-POLOSS-M', 'DT-POLOSS-M', 'HTZ-VEST-M']);
+  assert.deepEqual(s.drop, ['HTZ-BELT-L']);
+});
+
+test("enforce: a Champion's own cart keeps the Champion-only item as an ordinary line", () => {
+  const s = K.splitKitLines(['HTZ-VEST-M'], cat('enforce', { champion: true }));
+  assert.deepEqual(s, { send: ['HTZ-VEST-M'], drop: [], mode: 'enforce' });
+});
+
+test('no catalog (API off or failed): everything is sent, whatever the mode', () => {
+  assert.deepEqual(K.splitKitLines(kit, null), { send: kit, drop: [], mode: 'report' });
+});

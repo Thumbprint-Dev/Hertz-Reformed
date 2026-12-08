@@ -964,14 +964,16 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
 
         // Leave out anything /me/catalog says this person cannot order (not in their kit,
         // the other brand, or no units left). The cart gate would refuse it anyway.
-        var split = KitRules.splitOrderable(allProducts.map(function(p) {
+        // With cartLinePolicy `enforce`, lines outside the catalog are sent instead, so the
+        // API refuses them and the shopper reads its message; `off` and `report` are as before.
+        var split = KitRules.splitKitLines(allProducts.map(function(p) {
           return p.product && p.product.InteropID;
         }), $scope.hzCatalog);
-        if (split.refused.length) {
+        if (split.drop.length) {
           allProducts = allProducts.filter(function(p) {
-            return split.refused.indexOf(p.product && p.product.InteropID) === -1;
+            return split.drop.indexOf(p.product && p.product.InteropID) === -1;
           });
-          $scope.kitNotice = 'Not added, not in your allocation: ' + split.refused.join(', ');
+          $scope.kitNotice = 'Not added, not in your allocation: ' + split.drop.join(', ');
         }
 
         var tempOrder = angular.copy($scope.currentOrder);

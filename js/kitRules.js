@@ -187,6 +187,44 @@
     return { ok: ok, refused: refused };
   }
 
+  var LINE_POLICIES = ['off', 'report', 'enforce'];
+
+  /**
+   * The cart line policy from `GET /me/catalog` (`cartLinePolicy`): `off`, `report` or
+   * `enforce`. The API refuses unmapped, other-brand and Champion-only lines only in
+   * `enforce`. Missing (an API from before the field) or unknown reads as `report`, the
+   * API's own default, which changes nothing in the theme.
+   */
+  function linePolicy(catalog) {
+    var mode = catalog && catalog.cartLinePolicy;
+    return LINE_POLICIES.indexOf(mode) > -1 ? mode : 'report';
+  }
+
+  /**
+   * Which kit lines to send to the cart, and which to leave out with the theme's notice.
+   *
+   * - A line the catalog has but cannot order now (no units left) is always left out.
+   * - A line outside this person's catalog (no entry: unmapped or the other brand; or a
+   *   Champion-only item where it is not allowed) is what the cart line policy covers.
+   *   In `off` and `report` it is left out, exactly as before this field existed. In
+   *   `enforce` it is sent, so the API refuses it and the shopper reads the API's own words
+   *   (the refusal `Message`, which the cart save already shows verbatim).
+   *
+   * Returns `{ send, drop, mode }`, each list in the order given.
+   */
+  function splitKitLines(interopIds, catalog) {
+    var mode = linePolicy(catalog);
+    var send = [], drop = [];
+    (interopIds || []).forEach(function(id) {
+      if (!catalog || !Array.isArray(catalog.products)) { send.push(id); return; }
+      var v = visibility(id, catalog);
+      if (v.orderable) send.push(id);
+      else if (mode === 'enforce' && !v.show) send.push(id);
+      else drop.push(id);
+    });
+    return { send: send, drop: drop, mode: mode };
+  }
+
   return {
     poloCounts: poloCounts,
     bottomsCount: bottomsCount,
@@ -196,6 +234,8 @@
     matchCatalog: matchCatalog,
     visibility: visibility,
     applyCatalog: applyCatalog,
-    splitOrderable: splitOrderable
+    splitOrderable: splitOrderable,
+    linePolicy: linePolicy,
+    splitKitLines: splitKitLines
   };
 });
