@@ -296,6 +296,18 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       },
 
       /**
+       * What this person may see and order: `GET /me/catalog` (DB-only storefront).
+       * `products[]` of `{ sku, category, pool, kind, remaining, orderable }`, plus
+       * `brand`, `champion`, `onBehalf`. Match a Four51 InteropID with KitRules.matchCatalog.
+       *
+       * @param forEmployeeId optional: a Champion's on-behalf cart, authorised server-side
+       *   like `entitlement`. On-behalf answers never carry champion_only items.
+       */
+      catalog: function(forEmployeeId) {
+        return authed('GET', '/me/catalog' + beneficiaryQuery(forEmployeeId), null);
+      },
+
+      /**
        * Who the employee is, according to the Hertz HR feed: department, job title,
        * allocation group, when the cycle turns over.
        *
