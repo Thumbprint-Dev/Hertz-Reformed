@@ -318,6 +318,18 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       },
 
       /**
+       * Where the signed-in employee's uniform may ship (F2, Rules rows 32 and 33):
+       * `{ mode, status, deptCode, address }`. `dept_locked` is CS1: their location's
+       * Address List address only. `pick_from_list` is CS2 and Champions: any Address List
+       * location. `mode: null` is someone not set up. Always the session's own employee; an
+       * order on someone's behalf follows the shopper's rule. The checkout shows it; Four51's
+       * assigned addresses remain the list itself.
+       */
+      shipTo: function() {
+        return authed('GET', '/me/ship-to', null);
+      },
+
+      /**
        * What can be sent back, order by order, and the reasons to choose from.
        *
        * From our record of the order rather than Four51's, because a Champion's on-behalf

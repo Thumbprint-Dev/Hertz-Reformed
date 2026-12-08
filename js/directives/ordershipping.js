@@ -1,4 +1,4 @@
-four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressList', function(Order, Shipper, Address, AddressList) {
+four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressList', 'Allocation', function(Order, Shipper, Address, AddressList, Allocation) {
 	var obj = {
 		restrict: 'AE',
 		templateUrl: 'partials/controls/orderShipping.html',
@@ -6,6 +6,28 @@ four51.app.directive('ordershipping', ['Order', 'Shipper', 'Address', 'AddressLi
 			
 			$scope.shipaddress = { Country: 'US', IsShipping: true, IsBilling: false };
 			$scope.shippingAddressConfirmed = false;
+
+			// F2: the ship-to rule from the allocation API (GET /me/ship-to). CS1 is locked to
+			// their location's Address List address; CS2 and Champions choose from the list.
+			// Shown, never enforced here: with the API unreachable or the person not set up the
+			// rule is null and the page behaves as Four51 assigns, which still offers only the
+			// Address List (no typed address for anyone).
+			$scope.shipToRule = null;
+			if (Allocation.isEnabled()) {
+				Allocation.shipTo()
+					.then(function(rule) { $scope.shipToRule = rule || null; })
+					.catch(function() { $scope.shipToRule = null; });
+			}
+			$scope.isShipLocked = function() {
+				return !!($scope.shipToRule && $scope.shipToRule.mode === 'dept_locked');
+			};
+			// A dept-locked order showing another address (Four51's assignment and the HR
+			// record disagree). Compared by the Address List name, which the Four51 upload uses.
+			$scope.shipToMismatch = function() {
+				var rule = $scope.shipToRule, a = $scope.orderShipAddress;
+				return !!(rule && rule.mode === 'dept_locked' && rule.address && rule.address.name &&
+					a && a.ID && a.AddressName && a.AddressName !== rule.address.name);
+			};
 			$scope.$on('event:AddressCancel', function() {
 				$scope.shipaddressform = false;
 			});
