@@ -343,6 +343,18 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
   
       function runCategorySearch() {
         if (!$routeParams.categoryInteropID) return;
+
+        // The brand fan-out below reads hertzUser / dollarUser, which Four51Ctrl now sets
+        // from the allocation API (async) rather than from Four51 groups. Wait for them.
+        if (!$scope.allocationFlagsLoaded) {
+          var unwatchFlags = $scope.$watch('allocationFlagsLoaded', function(loaded) {
+            if (loaded) {
+              unwatchFlags();
+              runCategorySearch();
+            }
+          });
+          return;
+        }
       
         var categories = [$routeParams.categoryInteropID];
       

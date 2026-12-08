@@ -100,6 +100,16 @@ says, into "The size you selected for X is out of stock." An allocation or seaso
 sent through that channel would send an employee chasing inventory for a problem that has
 nothing to do with stock.
 
+## Tests
+
+Pure logic lives in small files with no Angular in them (`js/allocationFlags.js`, ...), and
+`tests/` checks them with Node's built-in runner. No install, no dependencies:
+
+    node --test tests/*.test.js
+
+Needs Node 18 or later. The files in `tests/` are served with the theme like everything else
+at the root; nothing loads them.
+
 ## Conventions worth keeping
 
 - **Every custom element gets an explicit closing tag.** `<tag />` on a non-void custom
