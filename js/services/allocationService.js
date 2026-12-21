@@ -208,8 +208,14 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       // The shim wins when on, because the point of it is to work when the real session
       // token cannot be resolved. See the note on AllocationConfig.localAuthShim — it is
       // bounded server-side by an allowlist and must be off before real data exists.
+      //
+      // Except for a sandbox copy of a real person (username ending ".test", the hertzsandbox
+      // load test, 21 Dec 2026): the API never accepts such a login from the shim, only from
+      // the real Four51 session token, which it checks with Four51 (Hertz-Database
+      // services/allocation-api/src/auth/sandbox-signin.ts). So send that token instead.
       _pending = shimUsername().then(function(shimUser) {
-        var four51Token = shimUser ? 'local:' + shimUser : Security.auth();
+        var sandboxCopy = shimUser && /\.test$/i.test(shimUser);
+        var four51Token = shimUser && !sandboxCopy ? 'local:' + shimUser : Security.auth();
         if (!four51Token) {
           _pending = null;
           return $q.reject({ status: 401, body: null, noSession: true });
