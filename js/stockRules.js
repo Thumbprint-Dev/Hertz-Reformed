@@ -31,18 +31,9 @@
   }
 })(typeof window !== 'undefined' ? window : null, function() {
 
-  /**
-   * RESTOCK DATES GO HERE. Nothing supplies them yet, so this returns '' and no page says
-   * anything about when a size is back. When there is a source, return a sentence for the
-   * product id (for example "Expected back March 3.") and it appears after every out of
-   * stock message and on the picker.
-   */
-  function restockNote(productId) { // eslint-disable-line no-unused-vars
-    return '';
-  }
-
-  var ADVICE = 'Choose another size or style, or check back later.';
-  var CART_ADVICE = 'Remove it from your cart, then choose another size or style, or check back later.';
+  // Nothing here says when a size may be back: nobody knows (Trevor, 27 Dec 2026).
+  var ADVICE = 'Choose another size or style.';
+  var CART_ADVICE = 'Remove it from your cart, then choose another size or style.';
   var TRY_AGAIN = 'We could not check stock just now. Please try again in a moment.';
 
   function key(id) { return String(id || '').toUpperCase(); }
@@ -202,19 +193,16 @@
   function itemName(name, size) { return size ? name + ', size ' + size : name; }
 
   /** One sentence for one item: out of stock, or fewer left than asked for. */
-  function shortText(name, size, wanted, have, productId) {
-    var note = restockNote(productId);
-    var text = have > 0
+  function shortText(name, size, wanted, have) {
+    return have > 0
       ? itemName(name, size) + ': only ' + have + ' in stock, you chose ' + wanted + '.'
       : itemName(name, size) + ' is out of stock.';
-    return note ? text + ' ' + note : text;
   }
 
   return {
     ADVICE: ADVICE,
     CART_ADVICE: CART_ADVICE,
     TRY_AGAIN: TRY_AGAIN,
-    restockNote: restockNote,
     key: key,
     read: read,
     chain: chain,

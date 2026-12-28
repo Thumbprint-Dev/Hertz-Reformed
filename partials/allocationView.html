@@ -313,8 +313,6 @@
                     <span class="hz-item-out" ng-if="alloc.allOut(product)">
                       {{alloc.sizesFor(product).length ? 'Out of stock in every size' : 'Out of stock'}}
                     </span>
-                    <!-- Empty until restock dates have a source: restockNote in js/stockRules.js. -->
-                    <span class="hz-item-out" ng-if="alloc.allOut(product) && alloc.restockNote(product)">{{alloc.restockNote(product)}}</span>
                     <span class="hz-item-note" role="status" ng-if="alloc.stockNote[product.productId]">{{alloc.stockNote[product.productId]}}</span>
                     <button class="hz-link" type="button"
                             ng-click="alloc.openPreview(pool, cat, product)">Size chart</button>

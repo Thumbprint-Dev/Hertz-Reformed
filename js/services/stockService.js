@@ -214,7 +214,7 @@ four51.app.factory('Stock', ['$http', '$q', '$timeout', '$451', 'Allocation', 'C
             r.lines.forEach(function(li) { li.stockShort = true; });
           });
           return $q.reject(refusal(result.short.map(function(r) {
-            return StockRules.shortText(r.name, sizeOf(r.id), r.wanted, r.have, r.id);
+            return StockRules.shortText(r.name, sizeOf(r.id), r.wanted, r.have);
           }).join(' ') + ' ' + (advice || StockRules.ADVICE)));
         }
         if (result.failed.length) return $q.reject(refusal(StockRules.TRY_AGAIN));

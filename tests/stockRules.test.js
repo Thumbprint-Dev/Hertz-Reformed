@@ -121,9 +121,9 @@ test('variant-level inventory is counted per variant', () => {
   assert.deepEqual(rows.map((r) => r.key), ['P|V1', 'P|V2']);
 });
 
-test('messages name the item and size, and invent no restock date', () => {
-  assert.equal(S.shortText("Men's Polo", 'L', 2, 0, L), "Men's Polo, size L is out of stock.");
-  assert.equal(S.shortText("Men's Polo", 'L', 3, 2, L), "Men's Polo, size L: only 2 in stock, you chose 3.");
-  assert.equal(S.shortText('Hat', null, 1, 0, 'H'), 'Hat is out of stock.');
-  assert.equal(S.restockNote(L), '');
+test('messages name the item and size, and say nothing about restocks', () => {
+  assert.equal(S.shortText("Men's Polo", 'L', 2, 0), "Men's Polo, size L is out of stock.");
+  assert.equal(S.shortText("Men's Polo", 'L', 3, 2), "Men's Polo, size L: only 2 in stock, you chose 3.");
+  assert.equal(S.shortText('Hat', null, 1, 0), 'Hat is out of stock.');
+  assert.doesNotMatch(S.ADVICE + S.CART_ADVICE, /later|back/i);
 });

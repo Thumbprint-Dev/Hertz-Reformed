@@ -271,7 +271,6 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
     $scope.alloc.sizeLabel = function(product, size) {
       return $scope.alloc.sizeOut(product, size) ? size + ' - Out of stock' : size;
     };
-    $scope.alloc.restockNote = function(product) { return StockRules.restockNote(product.productId); };
 
     /** True when the quantity is already all one id has of the chosen size. */
     $scope.alloc.atStockLimit = function(product) {
@@ -757,7 +756,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
           if (got.status === 'ok') use[id] = got.id;
           else if (got.status === 'failed') failed = true;
           else if (got.status === 'missing') missing.push(id);
-          else out.push(StockRules.shortText(NAMES[row.productId], row.size, row.qty, got.max, id));
+          else out.push(StockRules.shortText(NAMES[row.productId], row.size, row.qty, got.max));
         });
         applyStock(stock);
         if (out.length) return $q.reject({ localList: out.concat(StockRules.ADVICE) });
