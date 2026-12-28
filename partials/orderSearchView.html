@@ -38,7 +38,13 @@
     <p><strong>No order numbers match.</strong> Clear the search to see every order.</p>
   </div>
 
-  <div class="hz-pg-empty" ng-show="!pagedIndicator && !allOrders.length">
+  <!-- Nothing listed, and our record did not answer: "No orders yet" might not be true. -->
+  <div class="hz-pg-empty" ng-show="!pagedIndicator && !allOrders.length && oldUnread">
+    <p class="hz-pg-empty-t">Your orders did not load</p>
+    <p>Please try again in a few minutes.</p>
+  </div>
+
+  <div class="hz-pg-empty" ng-show="!pagedIndicator && !allOrders.length && !oldUnread">
     <p class="hz-pg-empty-t">No orders yet</p>
     <p>When you order your uniform it will appear here, with its status and where it shipped.</p>
     <a class="hz-pg-btn" href="allocation">Choose your uniform</a>
@@ -66,8 +72,8 @@
         </span>
         <!-- An order from the old store. "By" can be missing: the record does not always know. -->
         <span class="hz-ord-row-who" ng-if="order.hzOld && !order.hzOld.mine">
-          <span class="hz-ord-row-k">{{order.hzOld.placedByName ? 'Ordered for you by' : 'Ordered for you'}}</span>
-          {{order.hzOld.placedByName}}
+          <span class="hz-ord-row-k" ng-if="order.hzOld.placedByName">Ordered for you by</span>
+          {{order.hzOld.placedByName || 'Ordered for you'}}
         </span>
         <span class="hz-ord-row-who" ng-if="order.hzOld.mine">
           <span class="hz-ord-row-k">{{order.hzOldFor.kind === 'one' ? 'Ordered on behalf of' : 'Ordered by'}}</span>

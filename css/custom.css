@@ -4204,6 +4204,7 @@ table.hz-chart thead th { background: var(--sub); color: var(--ink); font-weight
   .hz-ord-row, .hz-ord-row--noprice { grid-template-columns: minmax(0, 1fr) 112px; padding: 14px 16px; }
   .hz-ord-row-who { grid-column: 1; grid-row: 2; }
   .hz-ord-row-total { grid-column: 1; text-align: left; }
+  .hz-ord-row-total:empty { display: none; }
   .hz-ord-row-end { grid-column: 2; grid-row: 1 / span 2; }
   .hz-ord-find input { max-width: none; }
 }

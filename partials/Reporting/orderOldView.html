@@ -53,10 +53,10 @@
               <img ng-if="line.productCode | hzPhoto" ng-src="{{line.productCode | hzPhoto}}" alt="" />
             </span>
             <div class="hz-ord-li-main">
-              <p class="hz-ord-li-name">{{line.itemType ? (line.productCode | hzGarment:line.itemType) : line.productCode}}</p>
+              <p class="hz-ord-li-name">{{line.itemType ? (line.productCode | hzGarment:line.itemType) : 'Item'}}</p>
               <p class="hz-ord-li-facts">
                 <span class="hz-ord-size" ng-if="line.size || (line.productCode | hzSize)">Size {{line.size || (line.productCode | hzSize)}}</span>
-                <span class="hz-ord-sku" ng-if="line.itemType">{{line.productCode}}</span>
+                <span class="hz-ord-sku">{{line.productCode}}</span>
               </p>
               <p class="hz-ord-li-addr" ng-if="line.forOther">{{line.forName ? 'Ordered for ' + line.forName : 'Shipped to another person'}}</p>
             </div>

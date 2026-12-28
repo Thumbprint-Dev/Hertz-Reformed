@@ -50,7 +50,7 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', '$timeout', '$q
 					// hold some. Five seconds at most: the page never waits on us for longer.
 					if (!all.length) {
 						$scope.pagedIndicator = true;
-						$timeout(ready, 5000);
+						$timeout(function() { if ($scope.pagedIndicator) { $scope.oldUnread = true; ready(); } }, 5000);
 					}
 					$q.all([withOnBehalf(), withOld()]).then(ready);
 				}
@@ -126,6 +126,7 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', '$timeout', '$q
 			 */
 			function withOld() {
 				return Allocation.oldOrders().then(function(res) {
+					$scope.oldUnread = false;
 					var listed = {};
 					function key(number) { return String(number || '').trim().toUpperCase(); }
 					angular.forEach(all, function(o) { listed[key(o.ExternalID)] = true; });
@@ -143,7 +144,11 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', '$timeout', '$q
 						});
 					});
 					settle();
-				}).catch(function() { /* the rest of the list still stands */ });
+				}).catch(function(err) {
+					// The rest of the list still stands. Only an empty page says so, because "No
+					// orders yet" could be untrue. A 404 is an API without this read: nothing to miss.
+					$scope.oldUnread = !(err && err.status === 404);
+				});
 			}
 
 			/**
