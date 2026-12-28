@@ -16,45 +16,88 @@
  *
  * Neither is a code problem and neither is fixed here. Until both are settled, leaving
  * this false means the allocation panel simply does not render.
+ *
+ * ## hertzsandbox on production
+ *
+ * One setting, `sandboxOnProduction`, points the hertzsandbox store (and only that store) at
+ * the production API, to check production before launch:
+ *
+ *   true    hertzsandbox calls `productionBaseUrl`, with the testing shim off
+ *   false   hertzsandbox calls the test API, as every other store does
+ *
+ * Nothing else has to change either way: the shim follows the setting, because production
+ * refuses it. Every other store ignores the setting. `pick` below is the whole rule;
+ * tests/allocationConfig.test.js holds it.
  */
-four51.app.constant('AllocationConfig', {
-  enabled: true,
+(function(root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root && root.four51 && root.four51.app) {
+    root.four51.app.constant('AllocationConfig', api.pick(api.SETTINGS, root.four51.apiName()));
+  }
+})(typeof window !== 'undefined' ? window : null, function() {
+  'use strict';
 
-  // No trailing slash. The test environment's Cloud Run URL.
-  baseUrl: 'https://allocation-api-lcenhqeh3q-uc.a.run.app',
+  var SETTINGS = {
+    enabled: true,
 
-  // Our session token is short-lived by design (15 minutes). Re-exchange a little early
-  // rather than letting a request fail and retry.
-  tokenRefreshSeconds: 780,
+    // hertzsandbox only: true = the production API, false = the test API. See the top of the file.
+    sandboxOnProduction: false,
 
-  /**
-   * TESTING SHIM. Authenticate as whoever is signed in, via the API's local auth stub.
-   *
-   * Why it exists: until Four51 API credentials are available, the deployed service runs
-   * its local auth stub, which resolves `local:<username>` and cannot resolve a real
-   * Four51 session token at all. Without this there is no way to exercise the integration
-   * end to end against the real storefront.
-   *
-   * It used to be a fixed string — `local:web-htz` — which meant *every* visitor acted as
-   * that one employee no matter who signed in. That made a second test account
-   * impossible: a Champion would log in and see the first employee's allocation.
-   * It now sends the signed-in Four51 username, so the person at the keyboard is the
-   * person the API sees.
-   *
-   * What it costs: the username is asserted by the browser rather than proven. It is
-   * bounded on the server by LOCAL_TOKEN_ALLOWLIST, which names the handful of test logins
-   * the stub will resolve and refuses everything else — so the exposure is a synthetic
-   * test account, not an arbitrary one. That is an acceptable trade on a sandbox holding
-   * generated data and an unacceptable one anywhere near real employees.
-   *
-   * `true` reads the signed-in username. A **string** pins that username instead, which is
-   * the escape hatch for when Four51 reports something the server allowlist does not
-   * expect — a site-prefixed login, say — so a test is never blocked on working that out:
-   *
-   *     localAuthShim: 'web-htz'
-   *
-   * MUST be false before any real HR feed lands. Leaving it on is the difference between a
-   * test fixture and an impersonation endpoint.
-   */
-  localAuthShim: true
+    // PRODUCTION ADDRESS, TO FILL IN: `terraform output api_url` in infra/envs/prod
+    // (Hertz-Database). No trailing slash. Used only when sandboxOnProduction is true; until it is
+    // filled in, turning that on reaches nothing (a .invalid address never resolves).
+    productionBaseUrl: 'https://production-address-not-filled-in.invalid',
+
+    // No trailing slash. The test environment's Cloud Run URL.
+    baseUrl: 'https://allocation-api-lcenhqeh3q-uc.a.run.app',
+
+    // Our session token is short-lived by design (15 minutes). Re-exchange a little early
+    // rather than letting a request fail and retry.
+    tokenRefreshSeconds: 780,
+
+    /**
+     * TESTING SHIM. Authenticate as whoever is signed in, via the API's local auth stub.
+     *
+     * Why it exists: until Four51 API credentials are available, the deployed service runs
+     * its local auth stub, which resolves `local:<username>` and cannot resolve a real
+     * Four51 session token at all. Without this there is no way to exercise the integration
+     * end to end against the real storefront.
+     *
+     * It used to be a fixed string — `local:web-htz` — which meant *every* visitor acted as
+     * that one employee no matter who signed in. That made a second test account
+     * impossible: a Champion would log in and see the first employee's allocation.
+     * It now sends the signed-in Four51 username, so the person at the keyboard is the
+     * person the API sees.
+     *
+     * What it costs: the username is asserted by the browser rather than proven. It is
+     * bounded on the server by LOCAL_TOKEN_ALLOWLIST, which names the handful of test logins
+     * the stub will resolve and refuses everything else — so the exposure is a synthetic
+     * test account, not an arbitrary one. That is an acceptable trade on a sandbox holding
+     * generated data and an unacceptable one anywhere near real employees.
+     *
+     * `true` reads the signed-in username. A **string** pins that username instead, which is
+     * the escape hatch for when Four51 reports something the server allowlist does not
+     * expect — a site-prefixed login, say — so a test is never blocked on working that out:
+     *
+     *     localAuthShim: 'web-htz'
+     *
+     * MUST be false before any real HR feed lands. Leaving it on is the difference between a
+     * test fixture and an impersonation endpoint.
+     */
+    localAuthShim: true
+  };
+
+  /** The settings a store runs with. `apiName` is Four51's name for the store, from its URL. */
+  function pick(settings, apiName) {
+    var out = {};
+    Object.keys(settings).forEach(function(k) { out[k] = settings[k]; });
+    if (settings.sandboxOnProduction === true && String(apiName).toLowerCase() === 'hertzsandbox') {
+      out.baseUrl = settings.productionBaseUrl;
+      out.localAuthShim = false;
+    }
+    return out;
+  }
+
+  return { SETTINGS: SETTINGS, pick: pick };
 });
