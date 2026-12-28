@@ -448,6 +448,14 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       },
 
       /**
+       * My orders from the old store, or only the one with this number. History: nothing here
+       * counts toward an allocation. See `GET /me/old-orders`.
+       */
+      oldOrders: function(orderNumber) {
+        return authed('GET', '/me/old-orders' + (orderNumber ? '?order=' + encodeURIComponent(orderNumber) : ''), null);
+      },
+
+      /**
        * Who a Four51 order is being built for, when it is not the signed-in user.
        *
        * A Champion's on-behalf order is still *their* Four51 order — Four51 has no notion

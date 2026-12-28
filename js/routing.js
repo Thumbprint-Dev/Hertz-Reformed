@@ -47,6 +47,8 @@ four51.app.config(['$routeProvider', '$locationProvider', function($routeProvide
         // An order a Champion placed for this employee: not theirs in Four51, so it is shown
         // from our record. See orderBehalfCtrl.js.
         when('/order/behalf/:id', { templateUrl: 'partials/Reporting/orderBehalfView.html', controller: 'OrderBehalfCtrl' }).
+        // An order from the old store, by its number, from our record. See orderOldCtrl.js.
+        when('/order/old/:number', { templateUrl: 'partials/Reporting/orderOldView.html', controller: 'OrderOldCtrl' }).
         when('/order/:id', { templateUrl: 'partials/Reporting/orderHistoryView.html', controller: 'OrderViewCtrl' }).
         when('/order/new/:id', { templateUrl: 'partials/Reporting/orderHistoryView.html', controller: 'OrderViewCtrl' }).
         when('/favoriteorders', { templateUrl: 'partials/favoriteOrderListView.html', controller: 'FavoriteOrderCtrl' }).

@@ -54,7 +54,7 @@
       <!-- An order that is still the working cart opens as the cart: it has not been placed. -->
       <a class="hz-ord-row" ng-class="{'hz-ord-row--noprice': user.Permissions.contains('HidePricing')}"
          ng-repeat="order in orders | paginate:(settings.currentPage-1) * settings.pageSize | limitTo:settings.pageSize"
-         ng-href="{{order.hzBehalf ? 'order/behalf/' + order.ID : (currentOrder.ID == order.ID ? 'cart' : 'order/' + order.ID)}}">
+         ng-href="{{order.hzOld ? 'order/old/' + order.hzOldPath : order.hzBehalf ? 'order/behalf/' + order.ID : (currentOrder.ID == order.ID ? 'cart' : 'order/' + order.ID)}}">
         <span class="hz-ord-row-id">
           <span class="hz-ord-row-num">{{order.ExternalID ? 'Order ' + order.ExternalID : 'Order'}}</span>
           <span class="hz-ord-row-date">{{(order.DateSubmitted || order.DateCreated) | date:'MMM d, y'}}<span ng-if="order.DateCanceled || order.DateCancelled">, canceled {{(order.DateCanceled || order.DateCancelled) | date:'MMM d, y'}}</span></span>
@@ -64,12 +64,23 @@
           <span class="hz-ord-row-k">Ordered for you by</span>
           {{order.hzPlacedBy.name}} <span class="hz-ord-row-note">Uniform Champion</span>
         </span>
-        <span class="hz-ord-row-who" ng-if="!order.hzBehalf">
+        <!-- An order from the old store. "By" can be missing: the record does not always know. -->
+        <span class="hz-ord-row-who" ng-if="order.hzOld && !order.hzOld.mine">
+          <span class="hz-ord-row-k">{{order.hzOld.placedByName ? 'Ordered for you by' : 'Ordered for you'}}</span>
+          {{order.hzOld.placedByName}}
+        </span>
+        <span class="hz-ord-row-who" ng-if="order.hzOld.mine">
+          <span class="hz-ord-row-k">{{order.hzOldFor.kind === 'one' ? 'Ordered on behalf of' : 'Ordered by'}}</span>
+          {{order.hzOldFor.kind === 'one' ? order.hzOldFor.name : user.FirstName + ' ' + user.LastName}}
+          <span class="hz-ord-row-note" ng-if="order.hzOldFor.kind === 'other'">Shipped to another person</span>
+          <span class="hz-ord-row-note" ng-if="order.hzOldFor.kind === 'some'">Some items shipped to another person</span>
+        </span>
+        <span class="hz-ord-row-who" ng-if="!order.hzBehalf && !order.hzOld">
           <span class="hz-ord-row-k">{{order.hzFor ? 'Ordered on behalf of' : 'Ordered by'}}</span>
           <span ng-if="order.hzFor">{{order.hzFor.name}} <span class="hz-ord-row-note">Employee ID {{order.hzFor.employeeId}}</span></span>
           <span ng-if="!order.hzFor">{{order.FromUserFirstName}} {{order.FromUserLastName}}</span>
         </span>
-        <span class="hz-ord-row-total" ng-if="!(user.Permissions.contains('HidePricing'))">{{order.Total | culturecurrency}}</span>
+        <span class="hz-ord-row-total" ng-if="!(user.Permissions.contains('HidePricing'))">{{order.hzOld ? '' : (order.Total | culturecurrency)}}</span>
         <span class="hz-ord-row-end">
           <span class="hz-pg-pill">{{order.StatusText}}</span>
         </span>

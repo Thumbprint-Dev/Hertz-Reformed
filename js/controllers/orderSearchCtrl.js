@@ -1,5 +1,5 @@
-four51.app.controller('OrderSearchCtrl', ['$scope', '$location', 'OrderSearchCriteria', 'OrderSearch', 'Allocation',
-	function ($scope,  $location, OrderSearchCriteria, OrderSearch, Allocation) {
+four51.app.controller('OrderSearchCtrl', ['$scope', '$location', '$timeout', '$q', 'OrderSearchCriteria', 'OrderSearch', 'Allocation',
+	function ($scope,  $location, $timeout, $q, OrderSearchCriteria, OrderSearch, Allocation) {
 		$scope.settings = {
 			currentPage: 1,
 			pageSize: 10
@@ -45,7 +45,15 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', 'OrderSearchCri
 
 			function done() {
 				settle();
-				withOnBehalf();
+				if (Allocation.isEnabled()) {
+					// With nothing from Four51, "No orders yet" waits for our answer, which may
+					// hold some. Five seconds at most: the page never waits on us for longer.
+					if (!all.length) {
+						$scope.pagedIndicator = true;
+						$timeout(ready, 5000);
+					}
+					$q.all([withOnBehalf(), withOld()]).then(ready);
+				}
 				// A cancelled order in Four51's own list: ask straight away, so its items go
 				// back to whoever it was for. For a Champion's on-behalf order this is the
 				// only session that can, because only the Champion can read it from Four51.
@@ -58,13 +66,15 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', 'OrderSearchCri
 				}
 			}
 
+			function ready() { $scope.pagedIndicator = false; }
+
 			function settle() {
 				all.sort(function(a, b) {
 					return new Date(b.DateSubmitted || b.DateCreated) - new Date(a.DateSubmitted || a.DateCreated);
 				});
 				$scope.allOrders = all;
 				applyFind();
-				$scope.pagedIndicator = false;
+				if (all.length || !Allocation.isEnabled()) ready();
 			}
 
 			/**
@@ -77,8 +87,7 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', 'OrderSearchCri
 			 * open the Champion's Four51 order.
 			 */
 			function withOnBehalf() {
-				if (!Allocation.isEnabled()) return;
-				Allocation.ordersOnBehalf().then(function(res) {
+				return Allocation.ordersOnBehalf().then(function(res) {
 					// Matched by order ID, and by order number when the ID does not match: the ID
 					// Four51 lists an order under can differ from the one recorded at checkout,
 					// which left a Champion's on-behalf orders reading "Ordered by" (1007HTZSB).
@@ -108,6 +117,51 @@ four51.app.controller('OrderSearchCtrl', ['$scope', '$location', 'OrderSearchCri
 					});
 					settle();
 				}).catch(function() { /* Four51's own list still stands */ });
+			}
+
+			/**
+			 * Orders from the old store (Trevor, 27 Dec 2026), from our record: the ones this
+			 * person placed, and the ones placed for them. Four51 can list some of the same
+			 * orders, so they are compared by order number and Four51's own row is the one kept.
+			 */
+			function withOld() {
+				return Allocation.oldOrders().then(function(res) {
+					var listed = {};
+					function key(number) { return String(number || '').trim().toUpperCase(); }
+					angular.forEach(all, function(o) { listed[key(o.ExternalID)] = true; });
+					angular.forEach((res && res.orders) || [], function(o) {
+						if (listed[key(o.orderNumber)]) return;
+						listed[key(o.orderNumber)] = true;
+						all.push({
+							ExternalID: o.orderNumber,
+							// Local midnight: a bare date would be read as UTC, the evening before.
+							DateSubmitted: o.placedOn + 'T00:00:00',
+							StatusText: o.status,
+							hzOld: o,
+							hzOldPath: encodeURIComponent(o.orderNumber),
+							hzOldFor: oldFor(o)
+						});
+					});
+					settle();
+				}).catch(function() { /* the rest of the list still stands */ });
+			}
+
+			/**
+			 * Who an old order this person placed was for: `one` with the name when all of it
+			 * went to one known person, `other` when all of it went to somebody the record does
+			 * not name or to several people, `some` when only part of it did, `me` otherwise.
+			 */
+			function oldFor(order) {
+				var others = 0, unnamed = 0, names = {}, lines = order.lines || [];
+				angular.forEach(lines, function(l) {
+					if (!l.forOther) return;
+					others++;
+					if (l.forName) names[l.forName] = true; else unnamed++;
+				});
+				if (!others) return { kind: 'me' };
+				if (others < lines.length) return { kind: 'some' };
+				var known = Object.keys(names);
+				return known.length === 1 && !unnamed ? { kind: 'one', name: known[0] } : { kind: 'other' };
 			}
 
 			next(0);
