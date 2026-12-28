@@ -1,5 +1,5 @@
-four51.app.controller('CartViewCtrl', ['$scope', '$routeParams', '$location', '$451', 'Order', 'OrderConfig', 'User', 'Punchout', '$sce', '$timeout', '$window', 'Allocation',
-function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punchout, $sce, $timeout, $window, Allocation) {
+four51.app.controller('CartViewCtrl', ['$scope', '$routeParams', '$location', '$451', 'Order', 'OrderConfig', 'User', 'Punchout', '$sce', '$timeout', '$window', 'Allocation', 'Stock',
+function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punchout, $sce, $timeout, $window, Allocation, Stock) {
 	/**
 	 * Whose order this cart is, for a Champion ordering on someone's behalf (one employee
 	 * per cart, Trevor 24 Sep 2026). Null for an employee's own cart, where it goes without
@@ -30,6 +30,13 @@ function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punch
 	}
 	$scope.submitPunchoutOrder = function () {
 	    $scope.submitClicked = true;
+		$scope.errorMessage = null;
+		Stock.checkOrder($scope.currentOrder).then(sendPunchoutOrder, function(ex) {
+			$scope.errorMessage = ex.Message;
+			$scope.submitClicked = false;
+		});
+	};
+	function sendPunchoutOrder() {
 		$scope.saveChanges(function (data) {
 			Punchout.save($scope.currentOrder.ID, function(){
 				Punchout.getForm(function (form) {
@@ -47,7 +54,7 @@ function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punch
 				$scope.submitClicked = false;
 			});
 		}, true);
-	};
+	}
     
 	// `$scope.user &&` guards a dereference that runs at construction.
 	//
@@ -153,6 +160,7 @@ function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punch
 						});
 					}
 					$scope.displayLoadingIndicator = false;
+					$scope.errorMessage = null;
 					$scope.actionMessage = 'Your Changes Have Been Saved';
 				},
 				function (ex) {
@@ -163,8 +171,21 @@ function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punch
 		}
 	}
 
+	/**
+	 * To checkout, once every line is in stock. A cart can sit while a size sells out, so the
+	 * whole cart is asked about here, not only what changed (no backorders, 27 Dec 2026).
+	 */
 	$scope.checkOut = function() {
 		$scope.displayLoadingIndicator = true;
+		$scope.errorMessage = null;
+		$scope.actionMessage = null;
+		Stock.checkOrder($scope.currentOrder).then(goToCheckOut, function(ex) {
+			$scope.errorMessage = ex.Message;
+			$scope.displayLoadingIndicator = false;
+		});
+	};
+
+	function goToCheckOut() {
 		if (!$scope.isEditforApproval)
 			OrderConfig.address($scope.currentOrder, $scope.user);
 		Order.save($scope.currentOrder,
@@ -178,7 +199,7 @@ function ($scope, $routeParams, $location, $451, Order, OrderConfig, User, Punch
 				$scope.displayLoadingIndicator = false;
 			}
 		);
-	};
+	}
 
 	$scope.$watch('currentOrder.LineItems', function(newval) {
 		var newTotal = 0;

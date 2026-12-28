@@ -33,6 +33,8 @@ four51.app.controller('LineItemEditCtrl', ['$scope', '$routeParams', '$location'
                 $location.path('/cart' + ($scope.isEditforApproval ? ('/' + o.ID) : ''));
             }, function(ex){
                 console.log(ex);
+                $scope.lineItemErrors = [ex.Message];
+                $scope.showAddToCartErrors = true;
             });
         }
     }]);

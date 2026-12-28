@@ -1,4 +1,4 @@
-four51.app.directive('quantityfield', ['$451', 'ProductDisplayService', function($451, ProductDisplayService){
+four51.app.directive('quantityfield', ['$451', 'ProductDisplayService', 'Allocation', 'StockRules', function($451, ProductDisplayService, Allocation, StockRules){
     var obj = {
         scope: {
             lineitem : '=',
@@ -68,8 +68,13 @@ four51.app.directive('quantityfield', ['$451', 'ProductDisplayService', function
                 else{
                     var qtyAvail = (product.IsVariantLevelInventory ? variant.QuantityAvailable : product.QuantityAvailable) + (lineItem.OriginalQuantity || 0);
 
-                    if(qtyAvail < value && product.AllowExceedInventory == false && priceSchedule.OrderType != 'Replenishment'){
-                        scope.lineitem.qtyError = "cannot exceed the Quantity Available of " +  qtyAvail;
+                    // No backorders while allocation is on, whatever Four51 would let through.
+                    // A product with no count is orderable (js/stockRules.js).
+                    var mayExceed = Allocation.isEnabled() ?
+                        StockRules.read(product.IsVariantLevelInventory ? variant : product).state === 'untracked' :
+                        (product.AllowExceedInventory != false || priceSchedule.OrderType == 'Replenishment');
+                    if(qtyAvail < value && !mayExceed){
+                        scope.lineitem.qtyError = "cannot exceed the Quantity Available of " +  Math.max(0, qtyAvail);
                         scope.valid = false;
                     }
                 }

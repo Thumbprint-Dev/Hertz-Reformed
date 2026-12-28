@@ -4860,3 +4860,10 @@ table.hz-chart thead th { background: var(--sub); color: var(--ink); font-weight
   font-size: var(--fs-sm, 13px);
   color: var(--hz-muted, #5f6778);
 }
+
+/* No backorders (27 Dec 2026): sizes and items Four51 has no stock of. */
+.hz-item-out { font-size: var(--fs-xs); font-weight: 600; color: var(--hz-stop-ink, #a4192d); margin-top: 3px; }
+.hz-item-note { font-size: var(--fs-xs); color: var(--hz-stop-ink, #a4192d); margin-top: 3px; }
+.hz-item-ctrl select option:disabled { color: #9aa1ae; }
+.hz-item-ctrl select[disabled] { background: var(--sub); color: var(--muted); cursor: not-allowed; }
+.hz-cart-short { font-size: var(--fs-sm); font-weight: 600; color: #a4192d; margin: 3px 0 0; }

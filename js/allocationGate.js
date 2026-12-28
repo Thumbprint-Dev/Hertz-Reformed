@@ -55,13 +55,20 @@
  * holding a delete on our bookkeeping would make a cancel feel broken when our service is
  * slow.
  *
+ * ## Stock: no backorders
+ *
+ * The same wrappers stop an out of stock size (js/services/stockService.js). `save` checks
+ * what the save adds, `submit` checks every line, `repeat` checks the order being copied.
+ * Unlike the allocation gate this one fails closed: a stock lookup that does not answer is
+ * "could not check, try again", because nothing downstream corrects a backorder.
+ *
  * ## Products we do not own
  *
  * Lines whose product is not in `catalog_map` come back in `unmapped` and are not metered.
  * A promotional mug in the same cart as a polo is not an allocation item and this must not
  * pretend otherwise.
  */
-four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocation, $q, $timeout) {
+four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order, Allocation, Stock, $q, $timeout) {
 
     /**
      * How long Submit waits for the checkout pre-check before placing the order unchecked
@@ -96,6 +103,7 @@ four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocat
     var submit = Order.submit;
     var remove = Order.delete;
     var removeLine = Order.deletelineitem;
+    var repeat = Order.repeat;
 
     /** The lines the gate meters, in the shape the API takes. */
     /**
@@ -173,6 +181,24 @@ four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocat
         return save(order, success, error);
       }
 
+      // Stock first: a refusal here must not leave units reserved against the allocation.
+      Stock.checkAdded(order).then(function() {
+        saveMetered(order, function(saved) {
+          // Four51's count now includes this order's units, so what we read before is old.
+          Stock.forget(order);
+          if (angular.isFunction(success)) success(saved);
+        }, error);
+      }, function(ex) {
+        // Set by the picker for the cart this save would have created. Left behind, the
+        // next new cart would be metered against that person.
+        if (!orderId) Allocation.takePendingBeneficiary();
+        if (angular.isFunction(error)) error(ex);
+      });
+    };
+
+    function saveMetered(order, success, error) {
+      var orderId = order && order.ID;
+
       /**
        * The first save of a cart that does not exist yet.
        *
@@ -238,6 +264,16 @@ four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocat
           }
           save(order, success, error);
         });
+    }
+
+    /**
+     * A repeated order is copied inside Four51, so nothing here sees its lines before they
+     * are in the cart. They are checked against stock first.
+     */
+    Order.repeat = function(id, success, error) {
+      Stock.checkRepeat(id).then(function() { repeat(id, success, error); }, function(ex) {
+        if (angular.isFunction(error)) error(ex);
+      });
     };
 
     /**
@@ -297,9 +333,18 @@ four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocat
      * which is precisely the discrepancy reconciliation looks for.
      */
     Order.submit = function(order, success, error) {
+      if (!Allocation.isEnabled()) return submit(order, success, error);
+
+      // Every line, not only new ones: a cart can sit for days while stock sells out.
+      Stock.checkOrder(order).then(function() { submitMetered(order, success, error); }, function(ex) {
+        if (angular.isFunction(error)) error(ex);
+      });
+    };
+
+    function submitMetered(order, success, error) {
       var orderId = order && order.ID;
 
-      if (!Allocation.isEnabled() || !orderId) return place();
+      if (!orderId) return place();
 
       /*
        * Ask before Four51 accepts the order (F3).
@@ -370,6 +415,6 @@ four51.app.run(['Order', 'Allocation', '$q', '$timeout', function(Order, Allocat
           if (angular.isFunction(success)) success(saved);
         }, error);
       }
-    };
+    }
 
 }]);

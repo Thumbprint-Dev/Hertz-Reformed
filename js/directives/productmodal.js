@@ -73,6 +73,7 @@ four51.app.controller('productModalCtrl', function ($scope, $modalInstance, line
 		}
 		if (!$scope.currentOrder.LineItems)
 			$scope.currentOrder.LineItems = [];
+		var linesBefore = $scope.currentOrder.LineItems.length;
 		if($scope.allowAddFromVariantList){
 			angular.forEach($scope.variantLineItems, function(item){
 				if(item.Quantity > 0){
@@ -99,6 +100,7 @@ four51.app.controller('productModalCtrl', function ($scope, $modalInstance, line
 					});
 				},
 				function(ex) {
+					$scope.currentOrder.LineItems.length = linesBefore;
 					$scope.addToOrderIndicator = false;
 					$scope.lineItemErrors.push(ex.Detail ? ex.Detail : ex.Message);
 					$scope.showAddToCartErrors = true;

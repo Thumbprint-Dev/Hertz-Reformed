@@ -67,6 +67,7 @@
             <p class="hz-cart-spec" ng-repeat="spec in item.Specs">
               <span>{{spec.Name}}:</span> {{spec.Value}}
             </p>
+            <p class="hz-cart-short" ng-if="item.stockShort">Not enough in stock</p>
           </div>
 
           <div class="hz-cart-qty">
@@ -74,10 +75,11 @@
             <span class="hz-cart-qty-n">{{item.Quantity}}</span>
           </div>
 
-          <!-- Removing a line has always been a champion's job in this storefront. -->
+          <!-- Removing a line has always been a champion's job in this storefront. A line
+               that cannot ship is the exception: checkout is blocked until it is gone. -->
           <div class="hz-cart-act">
             <button type="button" class="hz-cart-remove"
-                    ng-show="hertzChampionUser || dollarChampionUser || thriftyChampionUser"
+                    ng-show="hertzChampionUser || dollarChampionUser || thriftyChampionUser || item.stockShort"
                     ng-click="removeItem(item)">Remove</button>
           </div>
 
@@ -149,7 +151,7 @@
       </aside>
     </div>
 
-    <div class="hz-cart-alert" ng-show="errorMessage"><p>{{errorMessage}}</p></div>
+    <div class="hz-cart-alert" role="alert" ng-show="errorMessage"><p>{{errorMessage}}</p></div>
     <div class="hz-cart-said" ng-show="actionMessage"><p>{{actionMessage}}</p></div>
   </form>
 </section>

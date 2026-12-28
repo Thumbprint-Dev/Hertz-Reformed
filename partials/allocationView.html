@@ -310,6 +310,12 @@
                   <div class="hz-item-text">
                     <span class="hz-item-name">{{alloc.labelFor(product.productId, cat.name)}}</span>
                     <span class="hz-item-sku">{{product.productId}}</span>
+                    <span class="hz-item-out" ng-if="alloc.allOut(product)">
+                      {{alloc.sizesFor(product).length ? 'Out of stock in every size' : 'Out of stock'}}
+                    </span>
+                    <!-- Empty until restock dates have a source: restockNote in js/stockRules.js. -->
+                    <span class="hz-item-out" ng-if="alloc.allOut(product) && alloc.restockNote(product)">{{alloc.restockNote(product)}}</span>
+                    <span class="hz-item-note" role="status" ng-if="alloc.stockNote[product.productId]">{{alloc.stockNote[product.productId]}}</span>
                     <button class="hz-link" type="button"
                             ng-click="alloc.openPreview(pool, cat, product)">Size chart</button>
                   </div>
@@ -320,7 +326,10 @@
                     <select ng-if="alloc.sizesFor(product).length"
                             ng-model="alloc.picked[product.productId].size"
                             ng-init="alloc.initSize(product)"
-                            ng-options="s for s in alloc.sizesFor(product)"
+                            ng-change="alloc.sizeChanged(product)"
+                            ng-options="s as alloc.sizeLabel(product, s) for s in alloc.sizesFor(product)"
+                            ng-disabled="alloc.allOut(product)"
+                            hz-out-sizes="product"
                             ng-class="{'hz-size-missing': alloc.qtyWithoutSize(product.productId)}"
                             aria-label="Size">
                       <option value="">Size</option>
@@ -333,8 +342,8 @@
                               aria-label="One fewer">&minus;</button>
                       <output>{{alloc.qtyOf(product.productId)}}</output>
                       <button type="button" ng-click="alloc.add(pool, product)"
-                              ng-disabled="!alloc.canAdd(pool) || alloc.needsSize(product)"
-                              title="{{alloc.needsSize(product) ? 'Choose a size first' : ''}}"
+                              ng-disabled="!alloc.canAdd(pool) || alloc.needsSize(product) || alloc.atStockLimit(product)"
+                              title="{{alloc.allOut(product) ? 'Out of stock' : alloc.needsSize(product) ? 'Choose a size first' : alloc.atStockLimit(product) ? 'No more in stock in this size' : ''}}"
                               aria-label="One more">+</button>
                     </span>
                   </div>
@@ -484,9 +493,10 @@
           </span>
           <button class="hz-btn" type="button"
                   ng-click="alloc.add(alloc.preview.pool, alloc.preview.product); alloc.closePreview()"
-                  ng-disabled="!alloc.canAdd(alloc.preview.pool)">
-            <span ng-if="alloc.canAdd(alloc.preview.pool)">Add to selection</span>
+                  ng-disabled="!alloc.canAdd(alloc.preview.pool) || alloc.atStockLimit(alloc.preview.product)">
+            <span ng-if="alloc.canAdd(alloc.preview.pool) && !alloc.atStockLimit(alloc.preview.product)">Add to selection</span>
             <span ng-if="!alloc.canAdd(alloc.preview.pool)">No allocation left</span>
+            <span ng-if="alloc.canAdd(alloc.preview.pool) && alloc.atStockLimit(alloc.preview.product)">No more in stock</span>
           </button>
         </div>
       </div>

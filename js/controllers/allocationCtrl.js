@@ -7,8 +7,8 @@
  * hardcoded, which is the whole point — `categoryCtrl.js` still decides allocations in
  * JavaScript (`ssQuantity = 2`, `3` if full-time, `4` if LAX), and this is what replaces it.
  */
-four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$q', '$timeout', '$filter', '$http', '$451', 'Allocation', 'Order', 'Product',
-  function($scope, $rootScope, $location, $q, $timeout, $filter, $http, $451, Allocation, Order, Product) {
+four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$q', '$timeout', '$filter', 'Allocation', 'Order', 'Product', 'Stock', 'StockRules',
+  function($scope, $rootScope, $location, $q, $timeout, $filter, Allocation, Order, Product, Stock, StockRules) {
 
     /**
      * Whose allocation this page is spending.
@@ -174,10 +174,123 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
     }
 
     /**
-     * Sized Thumbprint id (upper case) to the Cintas id to sell first (decision 54,
-     * `catalog_sell_first`). Filled from the entitlement on load.
+     * Offered sized id (upper case) to the id tried before it (`products[].sellFirst`,
+     * decision 54) and the id used when it is out (`products[].backup`, absent on an older
+     * API). Filled from the entitlement on load.
      */
     var SELL_FIRST = {};
+    var BACKUP = {};
+
+    /**
+     * Stock as the page shows it: productId to `{ sizes: { L: { state, max } }, allOut }`,
+     * the one-size state under ''. Rebuilt when answers arrive, never from the template.
+     */
+    $scope.alloc.stock = {};
+    /** productId to a message about a choice the stock check changed. */
+    $scope.alloc.stockNote = {};
+    var NAMES = {};    // productId -> the name on its row
+    var PRODUCTS = [];
+
+    function chainOf(productId, size) {
+      return StockRules.chain(sizedId(productId, size), SELL_FIRST, BACKUP);
+    }
+
+    /** `{ state, max }` for one size, `unknown` until Four51 has answered. */
+    function stateOf(productId, size) {
+      var s = $scope.alloc.stock[productId];
+      return (s && s.sizes[size || '']) || { state: 'unknown', max: null };
+    }
+
+    /**
+     * Turn the raw answers into what each row shows, and undo any choice they rule out.
+     */
+    function applyStock(stock) {
+      angular.forEach(PRODUCTS, function(product) {
+        var id = product.productId;
+        var run = sizesFor(product);
+        var sizes = {};
+        var allOut = true;
+        angular.forEach(run.length ? run : [''], function(size) {
+          sizes[size] = StockRules.sizeState(chainOf(id, size), stock);
+          if (sizes[size].state !== 'out') allOut = false;
+        });
+        $scope.alloc.stock[id] = { sizes: sizes, allOut: allOut };
+        settleChoice(product);
+      });
+    }
+
+    /** Clear a chosen size that is out, and bring the quantity down to what one id has. */
+    function settleChoice(product) {
+      var id = product.productId;
+      var row = $scope.alloc.picked[id];
+      if (!row) return;
+      var oneSize = !sizesFor(product).length;
+      if (!row.size && !(oneSize && row.qty)) return;
+      var s = stateOf(id, row.size);
+      var name = StockRules.itemName(NAMES[id], row.size);
+      if (s.state === 'out') {
+        $scope.alloc.stockNote[id] = name + ' is out of stock. ' + StockRules.ADVICE;
+        row.size = null;
+        // Nothing left to move the quantity to, so it must not hold up Add to cart.
+        if ($scope.alloc.stock[id].allOut) row.qty = 0;
+        retotal();
+      } else if (s.max !== null && row.qty > s.max) {
+        $scope.alloc.stockNote[id] = name + ': only ' + s.max + ' in stock, so the quantity was changed.';
+        row.qty = s.max;
+        retotal();
+      }
+    }
+
+    /** Ask about every size in the kit in the background, the open pool's first. */
+    function loadStock() {
+      var ids = [];
+      var pools = $scope.alloc.pools.slice().sort(function(a, b) { return (b.open ? 1 : 0) - (a.open ? 1 : 0); });
+      PRODUCTS = [];
+      angular.forEach(pools, function(pool) {
+        angular.forEach(pool.categories || [], function(c) {
+          angular.forEach(c.products || [], function(product) {
+            PRODUCTS.push(product);
+            NAMES[product.productId] = labelFor(product.productId, c.name);
+            var run = sizesFor(product);
+            angular.forEach(run.length ? run : [null], function(size) {
+              angular.forEach(chainOf(product.productId, size), function(link) { ids.push(link.id); });
+            });
+          });
+        });
+      });
+      if (ids.length) Stock.load(ids, applyStock);
+    }
+
+    $scope.alloc.allOut = function(product) {
+      var s = $scope.alloc.stock[product.productId];
+      return !!(s && s.allOut);
+    };
+    $scope.alloc.sizeOut = function(product, size) {
+      return stateOf(product.productId, size).state === 'out';
+    };
+    $scope.alloc.sizeLabel = function(product, size) {
+      return $scope.alloc.sizeOut(product, size) ? size + ' - Out of stock' : size;
+    };
+    $scope.alloc.restockNote = function(product) { return StockRules.restockNote(product.productId); };
+
+    /** True when the quantity is already all one id has of the chosen size. */
+    $scope.alloc.atStockLimit = function(product) {
+      var row = $scope.alloc.picked[product.productId];
+      var s = stateOf(product.productId, row && row.size);
+      if (s.state === 'out') return true;
+      return s.max !== null && !!row && row.qty >= s.max;
+    };
+
+    /** A size was chosen: check that one now, in case the page has been open a while. */
+    $scope.alloc.sizeChanged = function(product) {
+      var row = $scope.alloc.picked[product.productId];
+      delete $scope.alloc.stockNote[product.productId];
+      $scope.alloc.result = null;
+      settleChoice(product);
+      if (!row || !row.size) return;
+      var links = chainOf(product.productId, row.size);
+      Stock.ask(links.map(function(l) { return l.id; }), 60000).then(applyStock);
+    };
 
     /**
      * Schematic garment outlines, keyed by category.
@@ -376,6 +489,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
     $scope.alloc.add = function(pool, product) {
       if (!$scope.alloc.canAdd(pool)) return;
       if ($scope.alloc.needsSize(product)) return;
+      if ($scope.alloc.atStockLimit(product)) return;
       var row = $scope.alloc.picked[product.productId];
       if (row) row.qty += 1;
       else $scope.alloc.picked[product.productId] = { qty: 1, size: defaultSize() };
@@ -526,43 +640,29 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
      * line silently, which would put a short order in the cart and look like the employee
      * mis-clicked, the missing ids are collected and named.
      */
-    function fetchProducts(rows) {
+    function fetchProducts(rows, chosenIds) {
       var found = {};
       var missing = [];
       var silent = [];
 
+      // `chosenIds` is what the stock check settled on for each size: the sell-first item,
+      // the offered one or its backup. The product is filed under the size the employee
+      // chose either way, so the rest of the chain does not change.
       var work = rows.map(function(row) {
         var id = sizedId(row.productId, row.size);
-        var first = SELL_FIRST[id.toUpperCase()];
-        if (!first) return lookup(id);
-
-        // Cintas first (decision 54): the Cintas product while Four51 has enough of it for
-        // this line, the Thumbprint one otherwise. Either way the product is filed under
-        // `id`, the size the employee chose, so the rest of the chain does not change. A
-        // Cintas product that turns out to be missing falls back too, rather than blocking
-        // the order on stock nobody meant them to wait for.
-        return cintasCovers(first, row.qty).then(function(covers) {
-          if (!covers) return lookup(id);
-          return lookup(id, first, true).then(function(got) {
-            return got ? null : lookup(id);
-          });
-        });
+        return lookup(id, chosenIds[id]);
       });
 
-      /**
-       * Fetch `fetchId` (default `id`) and file it under `id`. With `quiet`, a miss is
-       * reported to the caller, false, instead of being counted as missing.
-       */
-      function lookup(id, fetchId, quiet) {
+      /** Fetch `fetchId` and file it under `id`. */
+      function lookup(id, fetchId) {
         var d = $q.defer();
-        fetchId = fetchId || id;
         var settled = false;
 
-        function settle(bucket, ok) {
+        function settle(bucket) {
           if (settled) return;
           settled = true;
-          if (bucket && !quiet) bucket.push(fetchId);
-          d.resolve(!!ok);
+          if (bucket) bucket.push(fetchId);
+          d.resolve();
           $rootScope.$evalAsync();
         }
 
@@ -588,7 +688,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
             // Recorded before the deferred resolves, so the collected result is complete
             // by the time `$q.all` hands it on.
             if (ok) found[id] = product;
-            settle(ok ? null : missing, ok);
+            settle(ok ? null : missing);
           });
         } catch (e) {
           $timeout.cancel(giveUp);
@@ -632,23 +732,43 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
     }
 
     /**
-     * Does Four51 have at least `qty` of this Cintas product in stock?
+     * Settle which product id fills each chosen size, from stock asked for now.
      *
-     * SkuVault syncs stock into Four51 (Trevor, 23 Sep), so QuantityAvailable is the count
-     * to trust. Asked with `$http` rather than `Product.get`, because this lookup must be
-     * able to fail quickly: the Cintas products are being set up in Four51 now, and one
-     * that does not exist yet has to mean "use the Thumbprint item", not ten seconds of
-     * waiting. A product with no count at all is treated as out of stock, so an item set up
-     * without inventory tracking is never sold on an unknown quantity.
+     * Resolves a map of offered id to the id to order. Rejects, naming every item and size,
+     * when any line cannot be filled: nothing is dropped and nothing out of stock is ordered
+     * (no backorders, 27 Dec 2026). SkuVault syncs stock into Four51 (Trevor, 23 Sep).
      */
-    function cintasCovers(productId, qty) {
-      return $http.get($451.api('Products/' + encodeURIComponent(productId)), { timeout: 8000 })
-        .then(function(res) {
-          var n = res && res.data ? res.data.QuantityAvailable : null;
-          return typeof n === 'number' && n >= qty;
-        }, function() {
-          return false;
+    function chooseStocked(rows) {
+      var ids = [];
+      var chains = rows.map(function(row) {
+        var links = chainOf(row.productId, row.size);
+        angular.forEach(links, function(l) { ids.push(l.id); });
+        return links;
+      });
+      return Stock.ask(ids).then(function(stock) {
+        var taken = {};
+        var use = {};
+        var out = [];
+        var missing = [];
+        var failed = false;
+        angular.forEach(rows, function(row, i) {
+          var id = sizedId(row.productId, row.size);
+          var got = StockRules.pick(chains[i], row.qty, stock, taken);
+          if (got.status === 'ok') use[id] = got.id;
+          else if (got.status === 'failed') failed = true;
+          else if (got.status === 'missing') missing.push(id);
+          else out.push(StockRules.shortText(NAMES[row.productId], row.size, row.qty, got.max, id));
         });
+        applyStock(stock);
+        if (out.length) return $q.reject({ localList: out.concat(StockRules.ADVICE) });
+        if (failed) return $q.reject({ local: StockRules.TRY_AGAIN });
+        if (missing.length) return $q.reject({ local: notInCatalogue(missing) });
+        return use;
+      });
+    }
+
+    function notInCatalogue(ids) {
+      return 'These are not in the catalogue yet: ' + ids.join(', ') + '. Your uniform champion can help.';
     }
 
     /**
@@ -659,7 +779,8 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
      *   1. **Preview.** Holds nothing, so a selection that does not fit is refused before
      *      the Four51 order is touched at all. Without it a refusal would leave half a
      *      cart behind for the employee to clean up.
-     *   2. **Resolve the products.** A missing one is named rather than dropped.
+     *   2. **Check stock and resolve the products.** A size nobody can ship, or a missing
+     *      product, is named rather than dropped.
      *   3. **Save.** This is where the allocation is actually reserved — `Order.save` goes
      *      through the gate in `allocationGate.js`, which is also what catches anything
      *      that changed between the preview and now.
@@ -738,7 +859,10 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
 
       Allocation.previewCart(draftOrderId(), lines, FOR)
         .then(function() {
-          return fetchProducts(rows);
+          return chooseStocked(rows);
+        })
+        .then(function(use) {
+          return fetchProducts(rows, use);
         })
         .then(function(resolved) {
           // Two different failures, and they need two different answers. A product the
@@ -752,10 +876,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
             });
           }
           if (resolved.missing.length) {
-            return $q.reject({
-              local: 'These are not in the catalogue yet: ' + resolved.missing.join(', ') +
-                     '. Your uniform champion can help.'
-            });
+            return $q.reject({ local: notInCatalogue(resolved.missing) });
           }
 
           products = resolved.found;
@@ -765,6 +886,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
           var order = current || {};
           if (!order.LineItems) order.LineItems = [];
           var ship = shippingOf(order);
+          var linesBefore = order.LineItems.length;
 
           angular.forEach(rows, function(row) {
             order.LineItems.push({
@@ -790,6 +912,9 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
 
           var d = $q.defer();
           Order.save(order, function(saved) { d.resolve(saved); }, function(ex) {
+            // `order` is the cart the rest of the page holds. Lines that were not saved
+            // come back off it, or the next try would add them a second time.
+            order.LineItems.length = linesBefore;
             // The gate refuses as `{ Message }`, Four51's own error shape.
             var message = ex && (ex.Message || (typeof ex === 'string' ? ex : null));
             d.reject({ local: message || 'That order could not be saved.' });
@@ -804,7 +929,9 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
         .catch(function(err) {
           $scope.alloc.submitting = false;
           var messages;
-          if (err && err.local) {
+          if (err && err.localList) {
+            messages = err.localList;
+          } else if (err && err.local) {
             messages = [err.local];
           } else if (err && err.status === 409) {
             messages = Allocation.refusalText(err.body);
@@ -864,11 +991,15 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
             $scope.alloc.pools = Allocation.inDisplayOrder(view.pools);
 
             SELL_FIRST = {};
+            BACKUP = {};
             angular.forEach($scope.alloc.pools, function(p) {
               angular.forEach(p.categories || [], function(c) {
                 angular.forEach(c.products || [], function(product) {
                   angular.forEach(product.sellFirst || {}, function(first, then) {
                     SELL_FIRST[then.toUpperCase()] = first;
+                  });
+                  angular.forEach(product.backup || {}, function(spare, offered) {
+                    BACKUP[offered.toUpperCase()] = spare;
                   });
                 });
               });
@@ -892,6 +1023,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
             if (biggest) biggest.open = true;
             // The employee has taken nothing yet, so this is what they owe on arrival.
             recount();
+            loadStock();
           }
           $scope.alloc.loading = false;
         })
@@ -916,3 +1048,31 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
       if ($scope.alloc.enabled && !$scope.alloc.totalPicked) $scope.alloc.load();
     });
   }]);
+
+/**
+ * Greys out the sizes with no stock in the picker's size list.
+ *
+ * Angular 1.2's `ng-options` cannot disable an option ("disable when" is 1.4), and its
+ * options are plain `<option value="0..n">` in list order after the empty "Size" one. This
+ * sets `disabled` on them whenever the stock answers or the drawn options change.
+ */
+four51.app.directive('hzOutSizes', function() {
+  return {
+    restrict: 'A',
+    link: function(scope, element, attrs) {
+      var product = scope.$eval(attrs.hzOutSizes);
+      function flags() {
+        return scope.alloc.sizesFor(product).map(function(size) {
+          return scope.alloc.sizeOut(product, size) ? '1' : '0';
+        }).join('');
+      }
+      // The option count is in the key because ng-options may draw after this first runs.
+      scope.$watch(function() { return element[0].options.length + ':' + flags(); }, function() {
+        var out = flags();
+        angular.forEach(element[0].options, function(option) {
+          if (/^\d+$/.test(option.value)) option.disabled = out.charAt(+option.value) === '1';
+        });
+      });
+    }
+  };
+});

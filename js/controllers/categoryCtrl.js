@@ -1,7 +1,7 @@
 /// Sep 11th
 
-four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '$451', '$timeout', 'Order', 'Category', 'Product', 'Variant', 'Nav', '$modal', 'OrderSearchCriteria', 'User', 'Allocation', 'KitRules',
-    function ($routeParams, $sce, $scope, $q, $451, $timeout, Order, Category, Product, Variant, Nav, $modal, OrderSearchCriteria, User, Allocation, KitRules) {
+four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '$451', '$timeout', 'Order', 'Category', 'Product', 'Variant', 'Nav', '$modal', 'OrderSearchCriteria', 'User', 'Allocation', 'KitRules', 'StockRules',
+    function ($routeParams, $sce, $scope, $q, $451, $timeout, Order, Category, Product, Variant, Nav, $modal, OrderSearchCriteria, User, Allocation, KitRules, StockRules) {
         $scope.productLoadingIndicator = true;
 
         // ---- Kit quantities and catalog from the database (DB-only storefront, PR 5) ----
@@ -987,6 +987,8 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
             var product = prod.product;
             var quantity = prod.quantity;
             var qtyAvailable = product.QuantityAvailable || 0;
+            // A product Four51 keeps no count for is orderable (js/stockRules.js).
+            if (Allocation.isEnabled() && StockRules.read(product).state === 'untracked') return;
             
             // Check if product has inventory restrictions and quantity exceeds available
             if (product && qtyAvailable < quantity) {
@@ -1038,6 +1040,12 @@ four51.app.controller('CategoryCtrl', ['$routeParams', '$sce', '$scope', '$q', '
           });
           
           var auto = $scope.currentOrder.autoID;
+          // No backorders while allocation is on: without the order to save, the modal offers
+          // only "change your selections".
+          if (Allocation.isEnabled()) {
+            showInventoryErrorModal(errorMsg, null, null, null, null);
+            return;
+          }
           // Show error in modal popup with data needed to save if user chooses "Continue Anyways"
           showInventoryErrorModal(errorMsg, allProducts, tempOrderWithItems, auto, successCallback);
           return; // Don't proceed with Order.save automatically - wait for user choice
