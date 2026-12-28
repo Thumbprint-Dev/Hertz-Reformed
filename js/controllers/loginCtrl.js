@@ -3,6 +3,9 @@ function ($scope, $sce, $route, $location, $http, $timeout, User) {
     $scope.PasswordReset = $location.search().token != null;
     var codes = ['PasswordSecurityException'];
 
+    // Test store only: testers have no company sign-in (Trevor, 27 Dec 2026). Every other
+    // store keeps SSO as its only way in. Four51 still checks the username and password.
+    $scope.passwordLogin = String(four51.apiName()).toLowerCase() === 'hertzsandbox';
     $scope.loginMessage = null;
     $scope.buttonText = $scope.PasswordReset ? 'Reset Password' : "Logon";
     $scope.$on('event:auth-loginFailed', function(event, message) {

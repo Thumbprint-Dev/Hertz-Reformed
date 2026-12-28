@@ -82,6 +82,16 @@
                     </btn>
                     </a>
 
+                    <!-- hertzsandbox only, see LoginCtrl. No password reminder here: it sends email. -->
+                    <div ng-if="passwordLogin" class="text-center" style="margin-top:20px;">
+                        <p><b>Test store sign-in</b></p>
+                        <label class="sr-only" for="sandbox_username">Username</label>
+                        <input class="form-control" id="sandbox_username" type="text" autocomplete="username" ng-model="$parent.credentials.Username" placeholder="Username" ng-required="true" />
+                        <label class="sr-only" for="sandbox_password">Password</label>
+                        <input class="form-control" id="sandbox_password" type="password" autocomplete="current-password" ng-model="$parent.credentials.Password" placeholder="Password" ng-required="true" />
+                        <button class="btn btn-default btn-block" type="submit">Sign in with a test username</button>
+                    </div>
+
                         <!--<a class="btn btn-info btn-block userBtn" href="https://www.four51.com/UI/AutoLogon.hcf?id=6a8fe43b-2264-4574-90af-c86ec90ebc81" style="text-decoration: none;">Need An Account?</a>-->
 
                 </form>
