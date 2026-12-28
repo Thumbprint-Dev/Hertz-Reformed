@@ -11,7 +11,7 @@ four51.app.controller('CheckOutViewCtrl', ['$scope', '$routeParams', '$location'
      * the message here and the page went on showing nothing. A dotted name cannot be
      * shadowed that way. `errorMessage` is still written, for anything else that reads it.
      */
-    $scope.co = { error: null };
+    $scope.co = { error: null, link: null };
 
     /**
      * Everything here that needs an order, in one place, run once the order exists.
@@ -161,6 +161,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
       $scope.submitClicked = true;
         $scope.errorMessage = null;
         $scope.co.error = null;
+        $scope.co.link = null;
           Order.submit($scope.currentOrder,
             function(data) {
           if ($scope.user.Company.GoogleAnalyticsCode) {
@@ -178,6 +179,8 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
           $scope.submitClicked = false;
               $scope.errorMessage = ex.Message;
               $scope.co.error = ex.Message;
+              // Where to put it right, when the refusal knows (js/services/shortageService.js).
+              $scope.co.link = ex.link || null;
               $scope.displayLoadingIndicator = false;
               $scope.shippingUpdatingIndicator = false;
               $scope.shippingFetchIndicator = false;
@@ -213,6 +216,7 @@ if ($scope.conSpringUser == true || $scope.conOfficeSpringUser === true) {
         $scope.displayLoadingIndicator = true;
         $scope.errorMessage = null;
         $scope.co.error = null;
+        $scope.co.link = null;
         $scope.actionMessage = null;
         var auto = $scope.currentOrder.autoID;
       var cache = angular.copy($scope.currentOrder);

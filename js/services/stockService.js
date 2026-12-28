@@ -195,6 +195,12 @@ four51.app.factory('Stock', ['$http', '$q', '$timeout', '$451', 'Allocation', 'C
       });
     }
 
+    /** The category listing, read again when it is older than a decision allows. Resolves the map. */
+    function refresh() {
+      if (Date.now() - listedAt > FRESH_MS) listed = null;
+      return sweep(function() {}).then(function() { return known; });
+    }
+
     /** Forget these ids: an order save changes what Four51 counts as available. */
     function forget(order) {
       StockRules.demand(order).forEach(function(r) { delete known[r.key]; });
@@ -260,6 +266,8 @@ four51.app.factory('Stock', ['$http', '$q', '$timeout', '$451', 'Allocation', 'C
     return {
       ask: ask,
       load: load,
+      refresh: refresh,
+      FRESH_MS: FRESH_MS,
       forget: forget,
       checkOrder: checkOrder,
       checkAdded: checkAdded,

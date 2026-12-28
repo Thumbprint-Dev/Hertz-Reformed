@@ -62,13 +62,21 @@
  * Unlike the allocation gate this one fails closed: a stock lookup that does not answer is
  * "could not check, try again", because nothing downstream corrects a backorder.
  *
+ * ## Out of stock does not hold up the rest (decision 100)
+ *
+ * A required item nobody can order now no longer stops the order. When `/checkout/check`
+ * refuses an order as incomplete, `submitMetered` asks js/services/shortageService.js which
+ * of those items are out of stock in Four51 right now. If all of them are, it asks the API
+ * again and says so, and the order goes. If any is not, or stock could not be checked, the
+ * refusal stands. An API without the rule never gets that far: its refusal stands as before.
+ *
  * ## Products we do not own
  *
  * Lines whose product is not in `catalog_map` come back in `unmapped` and are not metered.
  * A promotional mug in the same cart as a polo is not an allocation item and this must not
  * pretend otherwise.
  */
-four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order, Allocation, Stock, $q, $timeout) {
+four51.app.run(['Order', 'Allocation', 'Stock', 'Shortage', '$timeout', function(Order, Allocation, Stock, Shortage, $timeout) {
 
     /**
      * How long Submit waits for the checkout pre-check before placing the order unchecked
@@ -77,27 +85,8 @@ four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order
      */
     var CHECK_TIMEOUT_MS = 4000;
 
-    /**
-     * Whose allocation this cart spends.
-     *
-     * The session remembers it for a Champion's cart (setOrderBeneficiary), but only in the
-     * tab that started it: a new tab, or a cart picked up again later, had no record, and
-     * every save then checked the cart against the Champion's own allocation. Where the tab
-     * does not know, the server does: whose units the cart already holds. Only asked for a
-     * Champion; an employee's own cart is theirs.
-     */
-    function beneficiaryOf(orderId) {
-      var known = Allocation.orderBeneficiary(orderId);
-      if (known || !orderId) return $q.when(known || null);
-      if (!(Allocation.hasRole('champion') || Allocation.hasRole('admin'))) return $q.when(null);
-      return Allocation.cartHolder(orderId).then(function(res) {
-        var h = res && res.holder;
-        var me = (Allocation.identity() || {}).employeeId;
-        if (!h || h.employeeId === me) return null;
-        Allocation.setOrderBeneficiary(orderId, h.employeeId);
-        return h.employeeId;
-      }, function() { return null; });
-    }
+    // Whose allocation a cart spends: js/services/allocationService.js.
+    var beneficiaryOf = Allocation.beneficiaryOf;
 
     var save = Order.save;
     var submit = Order.submit;
@@ -370,6 +359,7 @@ four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order
           fn(x);
         };
       }
+      var who = null;
       var timer = $timeout(once(function() {
         if (window.console && console.warn) {
           console.warn('allocation checkout check timed out after ' + CHECK_TIMEOUT_MS +
@@ -379,9 +369,10 @@ four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order
       }), CHECK_TIMEOUT_MS);
 
       beneficiaryOf(orderId)
-        .then(function(who) { return Allocation.checkoutCheck(orderId, linesOf(order), who); })
+        .then(function(id) { who = id; return Allocation.checkoutCheck(orderId, linesOf(order), who); })
         .then(once(function() { place(); }), once(function(err) {
           if (err && err.status === 409) {
+            if (err.body && err.body.error === 'allocation_incomplete') return withoutOutOfStock(err);
             if (angular.isFunction(error)) error(refusal(err));
             return;
           }
@@ -391,7 +382,23 @@ four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order
           place();
         }));
 
-      function place() {
+      /**
+       * Refused as incomplete: is what is missing out of stock? Fails closed, unlike the
+       * check above, because the API has already answered that something is missing.
+       */
+      function withoutOutOfStock(err) {
+        Shortage.answer(orderId, who, err.body.outstanding).then(function(claims) {
+          return Allocation.checkoutCheck(orderId, linesOf(order), who, claims).then(function() {
+            place(claims);
+          }, function(again) {
+            fail(again && again.status === 409 ? refusal(again) : refusal(err));
+          });
+        }, function(shown) { fail(shown || refusal(err)); });
+
+        function fail(ex) { if (angular.isFunction(error)) error(ex); }
+      }
+
+      function place(outOfStock) {
         submit(order, function(saved) {
           if (Allocation.isEnabled() && orderId) {
             // Whose order it is comes from the cart when the tab has lost it, so an order
@@ -400,7 +407,8 @@ four51.app.run(['Order', 'Allocation', 'Stock', '$q', '$timeout', function(Order
               .then(function(who) {
                 return Allocation.checkout(orderId, linesOf(order), who,
                                            shipAddressOf(saved, order),
-                                           (saved && saved.ExternalID) || (order && order.ExternalID) || null);
+                                           (saved && saved.ExternalID) || (order && order.ExternalID) || null,
+                                           outOfStock);
               })
               .catch(function(err) {
                 if (window.console && console.warn) {

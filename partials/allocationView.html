@@ -268,7 +268,9 @@
                   for something that cannot be given.
                 -->
                 <i class="hz-pool-tag hz-pool-tag--must"
-                   ng-if="pool.required === true && pool.orderable && alloc.leftIn(pool) > 0">required</i>
+                   ng-if="pool.required === true && pool.orderable && alloc.leftIn(pool) > 0 && !alloc.short[pool.poolId].all">required</i>
+                <!-- Nothing left to order from it now, so nothing is asked for (decision 100). -->
+                <i class="hz-pool-tag hz-pool-tag--out" ng-if="alloc.short[pool.poolId].all">out of stock</i>
                 <i class="hz-pool-tag hz-pool-tag--may" ng-if="pool.required === false">optional</i>
                 <!-- Makes the row add up. Without it "2 remaining" against a kit the
                      employee knows gives five is just a wrong number; with it, 2 and 3
@@ -347,6 +349,28 @@
                   </div>
                 </div>
               </div>
+
+              <!--
+                Out of stock does not hold up the rest (decision 100). Two ways in: every size is
+                out, which the page can see, or this person's size is, which only they can say.
+                The size is checked against Four51's count before it changes anything.
+              -->
+              <div class="hz-short" ng-if="alloc.askNeed[pool.poolId] || alloc.short[pool.poolId]">
+                <div class="hz-short-ask" ng-if="alloc.askNeed[pool.poolId]">
+                  <label for="hz-need-{{pool.poolId}}"><b>Size out of stock?</b> Choose the size
+                    <span ng-if="!alloc.onBehalf">you need</span><span ng-if="alloc.onBehalf">they need</span>
+                    and we will check.</label>
+                  <select id="hz-need-{{pool.poolId}}" ng-model="alloc.need[pool.poolId]"
+                          ng-change="alloc.needChanged(pool)"
+                          ng-options="c.key as c.label for c in alloc.sizeChoices[pool.poolId]">
+                    <option value="">Size</option>
+                  </select>
+                </div>
+                <div role="status">
+                  <p class="hz-short-p" ng-if="alloc.needNote[pool.poolId]">{{alloc.needNote[pool.poolId]}}</p>
+                  <p class="hz-short-p" ng-if="alloc.short[pool.poolId]"><b>{{alloc.short[pool.poolId].text}}</b> {{alloc.shortAdvice}}</p>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -384,6 +408,13 @@
             </ul>
           </div>
 
+          <div class="hz-rail-need hz-rail-need--out" ng-if="alloc.shortLines.length">
+            <p class="hz-rail-need-h">Out of stock</p>
+            <ul class="hz-rail-need-list">
+              <li ng-repeat="t in alloc.shortLines">{{t}}</li>
+            </ul>
+            <p class="hz-rail-need-p">{{alloc.shortAdvice}}</p>
+          </div>
 
           <div class="hz-rail-list">
             <button class="hz-rail-row" type="button" ng-repeat="pool in alloc.pools"

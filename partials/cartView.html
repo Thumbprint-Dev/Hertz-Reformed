@@ -136,6 +136,9 @@
             that asserted the same thing was one more click that enforced nothing. The name
             badge acknowledgement above stays: that one is about spelling, not allocation.
           -->
+          <!-- Required items this order goes without because they are out of stock (decision 100). -->
+          <hzoutofstock order="currentOrder"></hzoutofstock>
+
           <button type="button" class="hz-cart-btn hz-cart-btn--primary"
                   ng-click="checkOut()" ng-disabled="cart.$invalid || kitValidation">
             Check out

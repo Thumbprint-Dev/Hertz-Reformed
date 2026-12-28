@@ -90,7 +90,9 @@
           <orderapprovals ng-show="currentOrder.Approvals"></orderapprovals>
         </div>
 
-        <div class="hz-co-alert" role="alert" ng-show="co.error || errorMessage"><p>{{co.error || errorMessage}}</p></div>
+        <div class="hz-co-alert" role="alert" ng-show="co.error || errorMessage">
+          <p>{{co.error || errorMessage}} <a ng-if="co.link" ng-href="{{co.link}}">Choose your uniform</a></p>
+        </div>
         <div class="hz-co-said" ng-show="actionMessage"><p>{{actionMessage}}</p></div>
 
         <!--
@@ -106,6 +108,9 @@
           and submitting then is rejected by Four51 after the click, which reads as checkout
           being broken rather than as something being missing.
         -->
+        <!-- Required items this order goes without because they are out of stock (decision 100). -->
+        <hzoutofstock order="currentOrder"></hzoutofstock>
+
         <div class="hz-co-pay">
           <!-- Says what is still missing rather than only disabling the button. -->
           <p class="hz-co-blocked"

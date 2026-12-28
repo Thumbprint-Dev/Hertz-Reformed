@@ -7,8 +7,8 @@
  * hardcoded, which is the whole point — `categoryCtrl.js` still decides allocations in
  * JavaScript (`ssQuantity = 2`, `3` if full-time, `4` if LAX), and this is what replaces it.
  */
-four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$q', '$timeout', '$filter', 'Allocation', 'Order', 'Product', 'Stock', 'StockRules',
-  function($scope, $rootScope, $location, $q, $timeout, $filter, Allocation, Order, Product, Stock, StockRules) {
+four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$q', '$timeout', '$filter', 'Allocation', 'Order', 'Product', 'Stock', 'StockRules', 'Shortage', 'ShortageRules',
+  function($scope, $rootScope, $location, $q, $timeout, $filter, Allocation, Order, Product, Stock, StockRules, Shortage, ShortageRules) {
 
     /**
      * Whose allocation this page is spending.
@@ -205,6 +205,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
      * Turn the raw answers into what each row shows, and undo any choice they rule out.
      */
     function applyStock(stock) {
+      STOCK = stock;
       angular.forEach(PRODUCTS, function(product) {
         var id = product.productId;
         var run = sizesFor(product);
@@ -217,6 +218,8 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
         $scope.alloc.stock[id] = { sizes: sizes, allOut: allOut };
         settleChoice(product);
       });
+      // What is out of stock decides what is still required.
+      recount();
     }
 
     /** Clear a chosen size that is out, and bring the quantity down to what one id has. */
@@ -260,6 +263,124 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
       });
       if (ids.length) Stock.load(ids, applyStock);
     }
+
+    /*
+     * Out of stock does not hold up the rest (decision 100, js/shortageRules.js). All of this
+     * stays empty unless the API says it takes part (`outOfStockAllowed`), so against an older
+     * API the page asks for the full allocation, as checkout there will.
+     */
+    var STOCK = null;       // the last answers, as applyStock got them
+    var POOL_ROWS = {};     // poolId -> every size in the pool with its ids
+    var CHECKING = {};      // poolId -> true while the size someone needs is being looked up
+    /** poolId -> the size this person needs, one of `sizeChoices[poolId]`'s keys. */
+    $scope.alloc.need = {};
+    $scope.alloc.sizeChoices = {};
+    /** poolId -> what is out: { quantity, size, text, all }. Rebuilt by `recount`. */
+    $scope.alloc.short = {};
+    /** The same as lines for the rail, and what to do about it. */
+    $scope.alloc.shortLines = [];
+    $scope.alloc.shortAdvice = '';
+    /** poolId -> true while the page asks "Size out of stock?". */
+    $scope.alloc.askNeed = {};
+    /** poolId -> the answer to the size chosen there. */
+    $scope.alloc.needNote = {};
+
+    function allowsShort() { return !!$scope.alloc.view && $scope.alloc.view.outOfStockAllowed === true; }
+
+    function needOf(pool) {
+      var key = $scope.alloc.need[pool.poolId];
+      if (!key) return null;
+      return ($scope.alloc.sizeChoices[pool.poolId] || []).filter(function(c) { return c.key === key; })[0] || null;
+    }
+
+    function setUpShortages() {
+      POOL_ROWS = {};
+      if (!allowsShort()) return;
+      $scope.alloc.need = Shortage.needs($scope.alloc.view.employeeId);
+      $scope.alloc.shortAdvice = ShortageRules.advice($scope.alloc.onBehalf);
+      angular.forEach($scope.alloc.pools, function(pool) {
+        if (pool.required !== true || !pool.orderable) return;
+        POOL_ROWS[pool.poolId] = ShortageRules.chainsFor(pool, null, sizesFor, chainOf);
+        $scope.alloc.sizeChoices[pool.poolId] = ShortageRules.sizeChoices(pool, sizesFor);
+      });
+    }
+
+    /** What these rows can still add on top of what is already picked from them. */
+    function stillAddable(rows) {
+      var have = ShortageRules.addable(rows, STOCK);
+      if (have === null || have === Infinity) return have;
+      var seen = {};
+      angular.forEach(rows, function(r) {
+        var row = $scope.alloc.picked[r.productId];
+        if (!row || !row.qty || seen[r.productId] || (row.size || null) !== r.size) return;
+        seen[r.productId] = true;
+        have -= row.qty;
+      });
+      return Math.max(0, have);
+    }
+
+    /** Units of this pool that cannot be had now, and everything the page says about it. */
+    function shortOf(pool, left) {
+      var id = pool.poolId;
+      delete $scope.alloc.short[id];
+      delete $scope.alloc.needNote[id];
+      $scope.alloc.askNeed[id] = false;
+      if (!POOL_ROWS[id] || !STOCK || left < 1) return 0;
+
+      var need = needOf(pool);
+      var needRows = need && ShortageRules.chainsFor(pool, need, sizesFor, chainOf);
+      var inSize = need ? stillAddable(needRows) : undefined;
+      var s = ShortageRules.shortage(left, stillAddable(POOL_ROWS[id]), inSize);
+      var name = $filter('hzPool')(pool.name);
+      if (s.short) {
+        var row = { quantity: s.short, name: name, size: s.bySize ? need.label : null };
+        $scope.alloc.short[id] = {
+          quantity: s.short, all: s.short === left, line: ShortageRules.line(row),
+          text: 'Out of stock: ' + ShortageRules.line(row) + '.'
+        };
+      }
+      // Nothing to say about a size when the whole pool is out.
+      if (s.short === left && !s.bySize) return s.short;
+      $scope.alloc.askNeed[id] = $scope.alloc.sizeChoices[id].length > 0 && (!!need ||
+        POOL_ROWS[id].some(function(r) {
+          var state = StockRules.sizeState(r.links, STOCK);
+          return state.max !== null && state.max < left;
+        }));
+      if (need && s.short < left) $scope.alloc.needNote[id] = needText(need, needRows, inSize, left);
+      return s.short;
+    }
+
+    function needText(need, rows, inSize, left) {
+      if (inSize === null) {
+        return rows.some(function(r) { return CHECKING[r.productId]; }) ? 'Checking stock\u2026' : StockRules.TRY_AGAIN;
+      }
+      var names = [];
+      angular.forEach(rows, function(r) {
+        if (StockRules.sizeState(r.links, STOCK).max !== 0 && names.indexOf(NAMES[r.productId]) < 0) names.push(NAMES[r.productId]);
+      });
+      return 'Size ' + need.label + ' is in stock in ' + ShortageRules.joined(names) + '. Add ' +
+        (inSize < left ? 'the ' + inSize + ' left first.' : 'it to your selection.');
+    }
+
+    /** "This is the size I need": kept for this person, and checked against live stock now. */
+    $scope.alloc.needChanged = function(pool) {
+      Shortage.setNeed($scope.alloc.view.employeeId, pool.poolId, $scope.alloc.need[pool.poolId]);
+      $scope.alloc.result = null;
+      var need = needOf(pool);
+      if (!need) { recount(); return; }
+      var rows = ShortageRules.chainsFor(pool, need, sizesFor, chainOf);
+      angular.forEach(rows, function(r) { CHECKING[r.productId] = true; });
+      Stock.ask(ShortageRules.idsOf(rows)).then(function(stock) {
+        angular.forEach(rows, function(r) { delete CHECKING[r.productId]; });
+        applyStock(stock);
+        // On a phone the selection bar sits over the foot of the page, and the answer with it.
+        $timeout(function() {
+          var el = window.innerWidth <= 900 && document.getElementById('hz-need-' + pool.poolId);
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+        }, 0, false);
+      });
+      recount();
+    };
 
     $scope.alloc.allOut = function(product) {
       var s = $scope.alloc.stock[product.productId];
@@ -446,6 +567,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
         if (typeof p.required === 'boolean') known = true;
       });
       $scope.alloc.knowsRequirements = known;
+      $scope.alloc.shortLines = [];
 
       if (!known) {
         $scope.alloc.outstanding = [];
@@ -457,6 +579,9 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
       angular.forEach($scope.alloc.pools, function(p) {
         if (p.required !== true || !p.orderable) return;
         var left = $scope.alloc.leftIn(p);
+        // Out of stock is not owed now: it stays on the allocation (decision 100).
+        left -= shortOf(p, left);
+        if ($scope.alloc.short[p.poolId]) $scope.alloc.shortLines.push($scope.alloc.short[p.poolId].line);
         if (left > 0) out.push({ name: p.name, left: left });
       });
       $scope.alloc.outstanding = out;
@@ -1020,6 +1145,7 @@ four51.app.controller('AllocationCtrl', ['$scope', '$rootScope', '$location', '$
               if (!biggest || p.remaining > biggest.remaining) biggest = p;
             });
             if (biggest) biggest.open = true;
+            setUpShortages();
             // The employee has taken nothing yet, so this is what they owe on arrival.
             recount();
             loadStock();

@@ -418,9 +418,12 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
        * Would `/checkout` accept this order? Asked BEFORE Four51 submits (allocationGate.js),
        * because the real checkout runs after. Same answer, same 409 body, nothing recorded.
        */
-      checkoutCheck: function(four51OrderId, lines, forEmployeeId) {
+      checkoutCheck: function(four51OrderId, lines, forEmployeeId, outOfStock) {
         var body = { four51OrderId: four51OrderId, lines: lines };
         if (forEmployeeId) body.beneficiaryEmployeeId = forEmployeeId;
+        // Required items found out of stock (decision 100, js/services/shortageService.js):
+        // `[{ poolId, quantity, size }]`. Left out when there are none; an older API ignores it.
+        if (outOfStock && outOfStock.length) body.outOfStock = outOfStock;
         return authed('POST', '/checkout/check', body);
       },
 
@@ -428,7 +431,7 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
        * Turn this order's reservations into consumption. Called after Four51 accepts a
        * submit — see the note in allocationGate.js on why after rather than before.
        */
-      checkout: function(four51OrderId, lines, forEmployeeId, shipAddress, orderNumber) {
+      checkout: function(four51OrderId, lines, forEmployeeId, shipAddress, orderNumber, outOfStock) {
         var body = { four51OrderId: four51OrderId, lines: lines };
         if (forEmployeeId) body.beneficiaryEmployeeId = forEmployeeId;
         // Where it shipped, so a return label can be printed from the same address.
@@ -436,6 +439,7 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
         // The number people know it by ("1000"), so the employee a Champion ordered for can
         // see it, by number, without being able to read the Champion's Four51 order.
         if (orderNumber) body.orderNumber = String(orderNumber);
+        if (outOfStock && outOfStock.length) body.outOfStock = outOfStock;
         return authed('POST', '/checkout', body);
       },
 
@@ -475,6 +479,28 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
         } catch (e) {
           return null;
         }
+      },
+
+      /**
+       * Whose allocation this cart spends: an employee id, or null for the signed-in person.
+       *
+       * The session remembers it for a Champion's cart (setOrderBeneficiary), but only in the
+       * tab that started it: a new tab, or a cart picked up again later, had no record, and
+       * every save then checked the cart against the Champion's own allocation. Where the tab
+       * does not know, the server does: whose units the cart already holds. Only asked for a
+       * Champion; an employee's own cart is theirs.
+       */
+      beneficiaryOf: function(four51OrderId) {
+        var known = api.orderBeneficiary(four51OrderId);
+        if (known || !four51OrderId) return $q.when(known || null);
+        if (!(api.hasRole('champion') || api.hasRole('admin'))) return $q.when(null);
+        return api.cartHolder(four51OrderId).then(function(res) {
+          var h = res && res.holder;
+          var me = (api.identity() || {}).employeeId;
+          if (!h || h.employeeId === me) return null;
+          api.setOrderBeneficiary(four51OrderId, h.employeeId);
+          return h.employeeId;
+        }, function() { return null; });
       },
 
       /**
