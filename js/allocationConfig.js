@@ -42,12 +42,11 @@
     enabled: true,
 
     // hertzsandbox only: true = the production API, false = the test API. See the top of the file.
-    sandboxOnProduction: false,
+    sandboxOnProduction: true,
 
-    // PRODUCTION ADDRESS, TO FILL IN: `terraform output api_url` in infra/envs/prod
-    // (Hertz-Database). No trailing slash. Used only when sandboxOnProduction is true; until it is
-    // filled in, turning that on reaches nothing (a .invalid address never resolves).
-    productionBaseUrl: 'https://production-address-not-filled-in.invalid',
+    // The production API: `terraform output api_url` in infra/envs/prod (Hertz-Database).
+    // No trailing slash. Used only when sandboxOnProduction is true.
+    productionBaseUrl: 'https://allocation-api-q3q72xktta-uc.a.run.app',
 
     // No trailing slash. The test environment's Cloud Run URL.
     baseUrl: 'https://allocation-api-lcenhqeh3q-uc.a.run.app',
