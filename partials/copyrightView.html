@@ -1,0 +1,71 @@
+<!--
+  Site footer.
+
+  All styling lives in css/custom.css under "Footer" rather than in a <style> block here.
+  A partial can be injected more than once per page, and duplicated inline styles are how
+  a cascade gets fought over; it also put ~120 lines of CSS outside the one file the rest
+  of the theme is styled from.
+
+  Every element carries an explicit closing tag.
+-->
+<footer class="hz-footer">
+  <div class="hz-footer-inner">
+
+    <div class="hz-footer-brand">
+      <div class="hz-footer-mark">Hertz</div>
+      <p class="hz-footer-tag">Hertz Official Marketplace</p>
+      <p class="hz-footer-blurb">Go wherever the road may lead.</p>
+    </div>
+
+    <nav class="hz-footer-nav" aria-label="Your uniform">
+      <h2 class="hz-footer-h">Your uniform</h2>
+      <ul>
+        <!-- Each label is the name of the page it opens. "My allocation" used to open the
+             picker, whose title is Choose your uniform, and "Shop uniforms" opened the page
+             that shows the allocation. -->
+        <li><a href="catalog">My allocation</a></li>
+        <li><a href="allocation">Choose your uniform</a></li>
+        <li><a href="order">Order history</a></li>
+        <!-- Relative, like every other link here. The `/shop/` prefix belonged to another
+             tenant and left the app for a 404. -->
+        <li><a href="returns">Returns &amp; exchanges</a></li>
+      </ul>
+    </nav>
+
+    <nav class="hz-footer-nav" aria-label="Help">
+      <h2 class="hz-footer-h">Help</h2>
+      <ul>
+        <!-- Two FAQs, one label, gated exactly as the header gates them. -->
+        <li ng-show="(hertzChampionUser || dollarChampionUser || thriftyChampionUser)">
+          <a href="faq">FAQ</a>
+        </li>
+        <li ng-show="(hertzUser || dollarUser || thriftyUser)">
+          <a href="allofaq">FAQ</a>
+        </li>
+        <li><a href="contactus">Contact us</a></li>
+        <li>
+          <a href="https://www.hertz.com/rentacar/privacypolicy/index.jsp?targetPage=privacyPolicyView.jsp"
+             target="_blank" rel="noopener noreferrer">Privacy policy</a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Not a link: the answer to most uniform questions is a person, and saying so is
+         more useful than another page that repeats it. -->
+    <div class="hz-footer-nav hz-footer-help">
+      <h2 class="hz-footer-h">Questions about your allocation?</h2>
+      <p class="hz-footer-blurb">
+        Your uniform champion can adjust quantities, order on your behalf and start a
+        return.
+      </p>
+    </div>
+
+  </div>
+
+  <div class="hz-footer-base">
+    <div class="hz-footer-inner hz-footer-inner--base">
+      <span>&copy; {{year}} The Hertz Corporation</span>
+      <span class="hz-footer-by">Hertz Shop powered by Thumbprint</span>
+    </div>
+  </div>
+</footer>

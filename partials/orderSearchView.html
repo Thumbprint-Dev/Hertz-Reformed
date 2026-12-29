@@ -1,0 +1,105 @@
+<!--
+  Order history — the page behind the header's Orders link.
+
+  Rebuilt a second time, 23 September 2026. The first pass kept the stock theme's pieces:
+  a yellow chip for the only filter there was ("Open 1"), a card titled "Find an order"
+  whose only visible content was a button labelled "Open" (the same word as the status
+  beside it, doing something else), and a four-column table stretched across the page with
+  the date a screen's width from the order it belonged to.
+
+  Now: every order, newest first, one row each, reading left to right as number and date,
+  who ordered it, and status; the whole row opens the order. No status chips and no filter
+  form (Trevor, 23 Sep): OrderSearchCtrl fetches every status bucket and merges them. A box
+  to find an order by number appears once there are more than three, and narrows the list
+  as it is typed. The two page links show only before the first order.
+-->
+<section class="hz-pg hz-ord order-search-view">
+
+  <div class="hz-pg-head">
+    <h1 class="hz-pg-title">Order history</h1>
+    <!-- Only before there are any orders: with orders listed, the page is about them. -->
+    <div class="hz-pg-actions" ng-if="!pagedIndicator && !allOrders.length">
+      <a class="hz-pg-btn hz-pg-btn--ghost" href="catalog">My allocation</a>
+      <a class="hz-pg-btn hz-pg-btn--ghost" href="allocation">Choose your uniform</a>
+    </div>
+  </div>
+  <div class="hz-pg-spacer" aria-hidden="true"></div>
+
+  <loadingindicator ng-show="pagedIndicator" />
+
+  <!-- Narrows the list as it is typed. Shown once there are enough orders to look through. -->
+  <div class="hz-ord-find" ng-show="allOrders.length > 3">
+    <label class="hz-sr-only" for="hzOrderId">Find an order by number</label>
+    <input id="hzOrderId" type="search" ng-model="find.text" autocomplete="off"
+           placeholder="Find an order by number" />
+  </div>
+
+  <div class="hz-pg-note" ng-show="allOrders.length && !orders.length">
+    <p><strong>No order numbers match.</strong> Clear the search to see every order.</p>
+  </div>
+
+  <!-- Nothing listed, and our record did not answer: "No orders yet" might not be true. -->
+  <div class="hz-pg-empty" ng-show="!pagedIndicator && !allOrders.length && oldUnread">
+    <p class="hz-pg-empty-t">Your orders did not load</p>
+    <p>Please try again in a few minutes.</p>
+  </div>
+
+  <div class="hz-pg-empty" ng-show="!pagedIndicator && !allOrders.length && !oldUnread">
+    <p class="hz-pg-empty-t">No orders yet</p>
+    <p>When you order your uniform it will appear here, with its status and where it shipped.</p>
+    <a class="hz-pg-btn" href="allocation">Choose your uniform</a>
+  </div>
+
+  <div ng-show="orders.length">
+    <div class="hz-pg-card">
+      <div class="hz-pg-card-h">
+        <p class="hz-pg-card-t">All orders</p>
+        <p class="hz-pg-card-t">{{settings.listCount}} {{settings.listCount === 1 ? 'order' : 'orders'}}</p>
+      </div>
+
+      <!-- An order that is still the working cart opens as the cart: it has not been placed. -->
+      <a class="hz-ord-row" ng-class="{'hz-ord-row--noprice': user.Permissions.contains('HidePricing')}"
+         ng-repeat="order in orders | paginate:(settings.currentPage-1) * settings.pageSize | limitTo:settings.pageSize"
+         ng-href="{{order.hzOld ? 'order/old/' + order.hzOldPath : order.hzBehalf ? 'order/behalf/' + order.ID : (currentOrder.ID == order.ID ? 'cart' : 'order/' + order.ID)}}">
+        <span class="hz-ord-row-id">
+          <span class="hz-ord-row-num">{{order.ExternalID ? 'Order ' + order.ExternalID : 'Order'}}</span>
+          <span class="hz-ord-row-date">{{(order.DateSubmitted || order.DateCreated) | date:'MMM d, y'}}<span ng-if="order.DateCanceled || order.DateCancelled">, canceled {{(order.DateCanceled || order.DateCancelled) | date:'MMM d, y'}}</span></span>
+        </span>
+        <!-- Who, and for whom. An order a Champion placed says so on both sides. -->
+        <span class="hz-ord-row-who" ng-if="order.hzBehalf">
+          <span class="hz-ord-row-k">Ordered for you by</span>
+          {{order.hzPlacedBy.name}} <span class="hz-ord-row-note">Uniform Champion</span>
+        </span>
+        <!-- An order from the old store. "By" can be missing: the record does not always know. -->
+        <span class="hz-ord-row-who" ng-if="order.hzOld && !order.hzOld.mine">
+          <span class="hz-ord-row-k" ng-if="order.hzOld.placedByName">Ordered for you by</span>
+          {{order.hzOld.placedByName || 'Ordered for you'}}
+        </span>
+        <span class="hz-ord-row-who" ng-if="order.hzOld.mine">
+          <span class="hz-ord-row-k">{{order.hzOldFor.kind === 'one' ? 'Ordered on behalf of' : 'Ordered by'}}</span>
+          {{order.hzOldFor.kind === 'one' ? order.hzOldFor.name : user.FirstName + ' ' + user.LastName}}
+          <span class="hz-ord-row-note" ng-if="order.hzOldFor.kind === 'other'">Shipped to another person</span>
+          <span class="hz-ord-row-note" ng-if="order.hzOldFor.kind === 'some'">Some items shipped to another person</span>
+        </span>
+        <span class="hz-ord-row-who" ng-if="!order.hzBehalf && !order.hzOld">
+          <span class="hz-ord-row-k">{{order.hzFor ? 'Ordered on behalf of' : 'Ordered by'}}</span>
+          <span ng-if="order.hzFor">{{order.hzFor.name}} <span class="hz-ord-row-note">Employee ID {{order.hzFor.employeeId}}</span></span>
+          <span ng-if="!order.hzFor">{{order.FromUserFirstName}} {{order.FromUserLastName}}</span>
+        </span>
+        <span class="hz-ord-row-total" ng-if="!(user.Permissions.contains('HidePricing'))">{{order.hzOld ? '' : (order.Total | culturecurrency)}}</span>
+        <span class="hz-ord-row-end">
+          <span class="hz-pg-pill">{{order.StatusText}}</span>
+        </span>
+      </a>
+    </div>
+
+    <div ng-show="settings.listCount > settings.pageSize">
+      <pagination page="settings.currentPage" max-size="8" rotate="false" boundary-links="true"
+                  total-items="settings.listCount" items-per-page="settings.pageSize"
+                  direction-links="true" previous-text="{{'Previous' | xlat}}"
+                  next-text="{{'Next' | xlat}}" first-text="{{'First' | xlat}}"
+                  last-text="{{'Last' | xlat}}"></pagination>
+    </div>
+  </div>
+
+</section>

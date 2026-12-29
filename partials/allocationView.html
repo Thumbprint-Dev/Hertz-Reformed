@@ -1,0 +1,534 @@
+<!--
+  Choose your uniform — the picker.
+
+  Replaced a read-only summary table, which told an employee what they had and then made
+  them navigate elsewhere to act on it.
+
+  Every custom element carries an explicit closing tag: a self-closed custom tag is parsed
+  as an unclosed opener and silently swallows its siblings.
+-->
+<section class="hz-pick" data-brand="{{alloc.brandKey}}">
+  <div class="hz-pick-shell">
+
+    <!--
+      Ordering for someone else. Persistent, not a toast: it must be true for as long as it
+      is true, because the mistake it prevents - spending the wrong person's year - is
+      silent and only discovered by them.
+    -->
+    <div class="hz-onbehalf" ng-if="alloc.onBehalf">
+      <div class="hz-onbehalf-top">
+        <span class="hz-onbehalf-tag">Ordering on behalf of</span>
+        <button class="hz-onbehalf-x" type="button" ng-click="alloc.leaveOnBehalf()">
+          Choose someone else
+        </button>
+      </div>
+
+      <!--
+        The beneficiary in full, because the Champion is spending someone else's year and
+        the mistake this prevents is silent: it is only discovered by the person whose
+        allocation went. A group and an id were not enough to be sure you have the right
+        person; a name and a department are.
+
+        Laid out as pairs rather than a sentence so it stays one strip at any width, and
+        each value only appears when we hold it. `alloc.beneficiary` comes from
+        `GET /me/profile?for=`; if that call fails the strip falls back to the group and
+        the id already on the entitlement view, which is what it showed before.
+      -->
+      <div class="hz-onbehalf-facts">
+        <span class="hz-onbehalf-id" ng-if="alloc.beneficiary">
+          <span class="hz-onbehalf-name">{{alloc.beneficiary.firstName}} {{alloc.beneficiary.lastName}}</span>
+          <!-- Under the name, because it is the field that tells two similar names
+               apart and the Champion is confirming they have the right person. -->
+          <span class="hz-onbehalf-mail" ng-if="alloc.beneficiary.email">{{alloc.beneficiary.email}}</span>
+        </span>
+
+        <span class="hz-onbehalf-f">
+          <b>Employee</b>{{alloc.beneficiaryId}}
+        </span>
+        <span class="hz-onbehalf-f" ng-if="alloc.beneficiary.deptCode">
+          <b>Department</b>{{alloc.beneficiary.deptCode}}
+        </span>
+        <span class="hz-onbehalf-f" ng-if="alloc.beneficiary.jobTitle">
+          <b>Title</b>{{alloc.beneficiary.jobTitle}}
+        </span>
+        <span class="hz-onbehalf-f" ng-if="alloc.view.groupLabel || alloc.view.groupName">
+          <b>Group</b>{{alloc.view.groupLabel || alloc.view.groupName}}
+        </span>
+        <!--
+          The anniversary, in the words a Champion uses. `cycleEnd` is the last day of the
+          allocation year, so the reset is the day after it, and saying "ends" invites the
+          question "so when does the new one start". `hzResetDate` adds the day and formats
+          it, in America/New_York like every other date in this system.
+        -->
+        <span class="hz-onbehalf-f" ng-if="alloc.view.cycleEnd">
+          <b>Allocation resets</b>{{alloc.view.cycleEnd | hzResetDate}}
+        </span>
+      </div>
+    </div>
+
+    <!-- One employee per cart: the cart already holds someone else's order, so this person
+         waits. Said here rather than only as a refusal at Add to cart. -->
+    <div class="hz-cartfor" ng-if="alloc.onBehalf && alloc.cartFor" role="alert">
+      <p><b>Your cart has {{alloc.cartFor.name}}'s order.</b> A Uniform Champion orders for
+        one person at a time. Check out or empty that cart before ordering for someone else.</p>
+      <a class="hz-btn" href="cart">Go to cart</a>
+    </div>
+
+    <header class="hz-pick-head">
+      <h1 class="hz-pick-title">Choose your uniform</h1>
+      <!--
+        The allocation group and nothing else, worded as the account page words it:
+        `Full Time Cold Weather`, not `Hertz FT — cold`. The raw name is an operator's
+        label and the person reading it is not the operator.
+
+        `groupLabel` is composed server-side from the group's own columns and shared with
+        `GET /me/profile`, so the two pages cannot word the same group differently.
+        `groupName` is the fallback for a group the columns cannot describe.
+
+        The cycle end date came off at the client's request, 21 September. It was true and
+        it was noise: nothing on this page is about the date, and a deadline in the
+        subheading of a page whose job is choosing items reads as pressure.
+      -->
+      <p class="hz-pick-sub" ng-if="alloc.view">
+        {{alloc.view.groupLabel || alloc.view.groupName}}
+      </p>
+    </header>
+
+    <div class="hz-note" ng-if="!alloc.enabled">
+      <p>Live allocation is not switched on for this environment yet.</p>
+    </div>
+
+    <div ng-if="alloc.enabled">
+
+      <div class="hz-pick-skel" ng-show="alloc.loading" aria-busy="true">
+        <span class="hz-sr-only">Loading your allocation</span>
+        <div class="hz-skel" ng-repeat="n in [1,2,3,4,5]" style="height:62px"></div>
+      </div>
+
+      <div class="hz-alert" ng-show="alloc.error"><p>{{alloc.error}}</p></div>
+
+      <div class="hz-note"
+           ng-show="!alloc.loading && !alloc.error && alloc.eligibility && alloc.eligibility.status !== 'eligible'">
+        <p>{{alloc.eligibility.message}}</p>
+      </div>
+
+      <!--
+        What is already reserved in a cart.
+
+        `remaining` has these units taken off it, so someone who put three tops in the cart
+        returns to a page reading two rather than five, with their selections cleared and
+        nothing on screen accounting for the difference. That reads as items going missing,
+        and the natural response is to select three more — which they cannot.
+
+        WHOSE CART, AND WHO IS LOOKING.
+
+        Units are held in whichever cart reserved them, and that decides what the notice can
+        offer. The employee's own cart gets a View cart link. A Champion's cart is theirs, so
+        a Champion ordering for someone sees their own cart with a link, and the employee
+        sees "an order your Uniform Champion is placing for you" with none, because they
+        cannot open it. An employee's own cart, seen by a Champion, is a status to relay:
+        Four51 gives a Champion no access to it, so there is no link and the release path is
+        named instead.
+
+        The 24-hour figure is the real one: `release-stale-holds` runs nightly at 02:30 ET
+        and releases holds with no activity for `DEFAULT_STALE_HOURS` (24). Keep the wording
+        and that constant in step.
+
+        Shown whenever anything is reserved, not only after adding — arriving the next
+        morning to a smaller number is exactly when it needs explaining.
+      -->
+      <!-- One notice per place the units are held, from the entitlement's `holds`
+           (Allocation.splitHolds). Since 24 Sep 2026 a Champion's order sits in the
+           Champion's own cart, so "this employee's cart" was wrong for them, and an employee
+           was told units in a Champion's cart were in theirs. -->
+      <div ng-show="!alloc.loading && !alloc.error">
+
+        <!-- The employee, their own cart. -->
+        <div class="hz-held" ng-if="!alloc.onBehalf && alloc.holds.self > 0">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{alloc.holds.self}}</b>
+              <span ng-if="alloc.holds.self === 1">item is reserved in your cart</span>
+              <span ng-if="alloc.holds.self !== 1">items are reserved in your cart</span>
+            </p>
+            <p class="hz-held-sub">
+              These items are held against your allocation until you complete checkout, so the
+              quantities below exclude them. To make them available again, remove them from
+              your cart. A cart left inactive is released automatically after 24 hours.
+            </p>
+          </div>
+          <a class="hz-held-go" href="cart">View cart</a>
+        </div>
+
+        <!-- The employee, in an order a Champion is placing for them. Nothing to open. -->
+        <div class="hz-held" ng-if="!alloc.onBehalf" ng-repeat="h in alloc.holds.others">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{h.units}}</b>
+              <span ng-if="h.units === 1">item is</span><span ng-if="h.units !== 1">items are</span>
+              reserved in an order {{h.name}}, your Uniform Champion, is placing for you
+            </p>
+            <p class="hz-held-sub">
+              These items are held against your allocation until that order is placed or
+              its cart is emptied, so the quantities below exclude them. Speak to
+              {{h.name}} if you were not expecting it.
+            </p>
+          </div>
+        </div>
+
+        <!-- The same, for a hold saved before the Champion's name was recorded. -->
+        <div class="hz-held" ng-if="!alloc.onBehalf && alloc.holds.elsewhere > 0">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{alloc.holds.elsewhere}}</b>
+              <span ng-if="alloc.holds.elsewhere === 1">item is</span><span ng-if="alloc.holds.elsewhere !== 1">items are</span>
+              reserved in an order your Uniform Champion is placing for you
+            </p>
+            <p class="hz-held-sub">
+              These items are held against your allocation until that order is placed or
+              its cart is emptied, so the quantities below exclude them. Speak to your
+              Uniform Champion if you were not expecting it.
+            </p>
+          </div>
+        </div>
+
+        <!-- A Champion, their own cart for this employee: the one they are filling now. -->
+        <div class="hz-held" ng-if="alloc.onBehalf && alloc.holds.me > 0">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{alloc.holds.me}}</b>
+              <span ng-if="alloc.holds.me === 1">item for this employee is in your cart</span>
+              <span ng-if="alloc.holds.me !== 1">items for this employee are in your cart</span>
+            </p>
+            <p class="hz-held-sub">
+              These items are held against this employee&rsquo;s allocation until you check
+              out, so the quantities below exclude them. To make them available again, remove
+              them from your cart.
+            </p>
+          </div>
+          <a class="hz-held-go" href="cart">View cart</a>
+        </div>
+
+        <!-- A Champion, the employee's own cart. Theirs to empty, not the Champion's. -->
+        <div class="hz-held" ng-if="alloc.onBehalf && alloc.holds.self > 0">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{alloc.holds.self}}</b>
+              <span ng-if="alloc.holds.self === 1">item is reserved in this employee&rsquo;s own cart</span>
+              <span ng-if="alloc.holds.self !== 1">items are reserved in this employee&rsquo;s own cart</span>
+            </p>
+            <p class="hz-held-sub">
+              These items are held against this employee&rsquo;s allocation until they complete
+              checkout, so the quantities below exclude them. A cart belongs to the employee
+              who owns it and cannot be accessed on their behalf, so they will need to
+              remove the items themselves, or the cart will be released automatically after
+              24 hours of inactivity.
+            </p>
+          </div>
+        </div>
+
+        <!-- A Champion, another Champion's order for the same employee. -->
+        <div class="hz-held" ng-if="alloc.onBehalf" ng-repeat="h in alloc.holds.others">
+          <div class="hz-held-text">
+            <p class="hz-held-h">
+              <b>{{h.units}}</b>
+              <span ng-if="h.units === 1">item is</span><span ng-if="h.units !== 1">items are</span>
+              reserved in an order {{h.name}} is placing for this employee
+            </p>
+            <p class="hz-held-sub">
+              These items are held against this employee&rsquo;s allocation until that order
+              is placed or its cart is emptied, so the quantities below exclude them.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="hz-pick-grid" ng-show="!alloc.loading && !alloc.error && alloc.view">
+
+        <div class="hz-pools">
+
+          <!-- `is-full` turns the meter green once a pool has nothing left to take. Guarded on
+               `pool.remaining > 0` so a pool that was granted nothing does not read as
+               complete — 0 of 0 is not an achievement. -->
+          <section class="hz-pool" ng-repeat="pool in alloc.pools"
+                   ng-class="{open: pool.open, 'is-full': pool.remaining > 0 && alloc.leftIn(pool) === 0}">
+            <button class="hz-pool-head" type="button"
+                    ng-click="alloc.toggle(pool)"
+                    aria-expanded="{{pool.open ? 'true' : 'false'}}">
+              <span class="hz-pool-name">
+                {{pool.name | hzPool}}
+                <!--
+                  Decision 53: the allocation is required, not offered. Said on the row
+                  itself rather than only in the rail, because this is where someone is
+                  deciding — and the one optional pool has to look different from the four
+                  that are not, or "required" reads as decoration.
+
+                  A required pool nobody can order from says nothing: Seasonal Outerwear
+                  has no SKUs and a seasonal gate, and a tag demanding it would be asking
+                  for something that cannot be given.
+                -->
+                <i class="hz-pool-tag hz-pool-tag--must"
+                   ng-if="pool.required === true && pool.orderable && alloc.leftIn(pool) > 0 && !alloc.short[pool.poolId].all">required</i>
+                <!-- Nothing left to order from it now, so nothing is asked for (decision 100). -->
+                <i class="hz-pool-tag hz-pool-tag--out" ng-if="alloc.short[pool.poolId].all">out of stock</i>
+                <i class="hz-pool-tag hz-pool-tag--may" ng-if="pool.required === false">optional</i>
+                <!-- Makes the row add up. Without it "2 remaining" against a kit the
+                     employee knows gives five is just a wrong number; with it, 2 and 3
+                     account for the 5 they expect. -->
+                <!-- Just "reserved": holds are known per order, not per pool, so which cart
+                     a pool's units sit in is said by the notice above rather than guessed. -->
+                <i class="hz-pool-held" ng-if="pool.reserved > 0">{{pool.reserved}} reserved</i>
+              </span>
+              <span class="hz-pool-n">{{alloc.leftIn(pool)}}<i>remaining</i></span>
+              <span class="hz-chev" aria-hidden="true"></span>
+            </button>
+
+            <div class="hz-meter" aria-hidden="true">
+              <i ng-style="{width: (alloc.usedIn(pool) / pool.remaining * 100) + '%'}"></i>
+            </div>
+
+            <div class="hz-items" ng-if="pool.open">
+              <div ng-repeat="cat in pool.categories">
+
+                <!-- A category with no product mapped is our gap, not the employee's, so
+                     it is named rather than silently absent (decision 42). -->
+                <p class="hz-cat-empty" ng-if="!cat.products.length">
+                  {{cat.name}}: not available yet
+                </p>
+
+                <div class="hz-item" ng-repeat="product in cat.products">
+                  <button class="hz-thumb" type="button"
+                          ng-click="alloc.openPreview(pool, cat, product)"
+                          aria-label="Preview {{alloc.labelFor(product.productId, cat.name)}}">
+                    <!-- Photo where we have one, the outline where we do not. The outline
+                         is a real state, not a placeholder for a missing file: a garment
+                         with no rendering still has to render. -->
+                    <img class="hz-thumb-img" ng-if="alloc.photoFor(product.productId)"
+                         ng-src="{{alloc.photoFor(product.productId)}}" alt="" />
+                    <span class="hz-art hz-art--{{alloc.artFor(cat.name)}}"
+                          ng-if="!alloc.photoFor(product.productId)" aria-hidden="true"></span>
+                  </button>
+
+                  <div class="hz-item-text">
+                    <span class="hz-item-name">{{alloc.labelFor(product.productId, cat.name)}}</span>
+                    <span class="hz-item-sku">{{product.productId}}</span>
+                    <span class="hz-item-out" ng-if="alloc.allOut(product)">
+                      {{alloc.sizesFor(product).length ? 'Out of stock in every size' : 'Out of stock'}}
+                    </span>
+                    <span class="hz-item-note" role="status" ng-if="alloc.stockNote[product.productId]">{{alloc.stockNote[product.productId]}}</span>
+                    <button class="hz-link" type="button"
+                            ng-click="alloc.openPreview(pool, cat, product)">Size chart</button>
+                  </div>
+
+                  <div class="hz-item-ctrl">
+                    <!-- The product's own run: waist x inseam for a pant, to 6XL for a top.
+                         A one-size item has no run, so no control; it says so instead. -->
+                    <select ng-if="alloc.sizesFor(product).length"
+                            ng-model="alloc.picked[product.productId].size"
+                            ng-init="alloc.initSize(product)"
+                            ng-change="alloc.sizeChanged(product)"
+                            ng-options="s as alloc.sizeLabel(product, s) for s in alloc.sizesFor(product)"
+                            ng-disabled="alloc.allOut(product)"
+                            hz-out-sizes="product"
+                            ng-class="{'hz-size-missing': alloc.qtyWithoutSize(product.productId)}"
+                            aria-label="Size">
+                      <option value="">Size</option>
+                    </select>
+                    <span class="hz-item-onesize" ng-if="!alloc.sizesFor(product).length">One size</span>
+
+                    <span class="hz-step">
+                      <button type="button" ng-click="alloc.remove(product)"
+                              ng-disabled="!alloc.qtyOf(product.productId)"
+                              aria-label="One fewer">&minus;</button>
+                      <output>{{alloc.qtyOf(product.productId)}}</output>
+                      <button type="button" ng-click="alloc.add(pool, product)"
+                              ng-disabled="!alloc.canAdd(pool) || alloc.needsSize(product) || alloc.atStockLimit(product)"
+                              title="{{alloc.allOut(product) ? 'Out of stock' : alloc.needsSize(product) ? 'Choose a size first' : alloc.atStockLimit(product) ? 'No more in stock in this size' : ''}}"
+                              aria-label="One more">+</button>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!--
+                Out of stock does not hold up the rest (decision 100). Two ways in: every size is
+                out, which the page can see, or this person's size is, which only they can say.
+                The size is checked against Four51's count before it changes anything.
+              -->
+              <div class="hz-short" ng-if="alloc.askNeed[pool.poolId] || alloc.short[pool.poolId]">
+                <div class="hz-short-ask" ng-if="alloc.askNeed[pool.poolId]">
+                  <label for="hz-need-{{pool.poolId}}"><b>Size out of stock?</b> Choose the size
+                    <span ng-if="!alloc.onBehalf">you need</span><span ng-if="alloc.onBehalf">they need</span>
+                    and we will check.</label>
+                  <select id="hz-need-{{pool.poolId}}" ng-model="alloc.need[pool.poolId]"
+                          ng-change="alloc.needChanged(pool)"
+                          ng-options="c.key as c.label for c in alloc.sizeChoices[pool.poolId]">
+                    <option value="">Size</option>
+                  </select>
+                </div>
+                <div role="status">
+                  <p class="hz-short-p" ng-if="alloc.needNote[pool.poolId]">{{alloc.needNote[pool.poolId]}}</p>
+                  <p class="hz-short-p" ng-if="alloc.short[pool.poolId]"><b>{{alloc.short[pool.poolId].text}}</b> {{alloc.shortAdvice}}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Seasonal: present but shut, carrying the date it returns. Hiding it invites
+               "where did my parka go"; showing it answers before the question is asked. -->
+          <section class="hz-pool hz-pool--shut" ng-repeat="item in alloc.closed">
+            <div class="hz-pool-head hz-pool-head--static">
+              <span class="hz-pool-name">{{(item.categoryName || item.poolName) | hzPool}}</span>
+              <span class="hz-pool-n hz-pool-n--shut">
+                <i ng-if="item.opensOn">opens {{item.opensOn | hzDate:false}}</i>
+                <i ng-if="!item.opensOn">not at your location</i>
+              </span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="hz-rail" aria-label="Your selection">
+          <p class="hz-rail-h">Your selection</p>
+          <p class="hz-rail-total"><b>{{alloc.totalPicked}}</b> <span>items chosen</span></p>
+
+          <!--
+            What is still owed, before the button rather than after it.
+            
+            Without this an employee picks a couple of polos, adds to cart, walks to
+            checkout and is refused there — having done all the choosing, at the last step,
+            with no way to have known. The rule is the same either way; this is the
+            difference between being told and finding out.
+          -->
+          <div class="hz-rail-need" ng-if="alloc.knowsRequirements && !alloc.complete && alloc.pools.length">
+            <p class="hz-rail-need-h">Required</p>
+            <ul class="hz-rail-need-list">
+              <li ng-repeat="item in alloc.outstanding">
+                <b>{{item.left}}</b> {{item.name | hzPool}}
+              </li>
+            </ul>
+          </div>
+
+          <div class="hz-rail-need hz-rail-need--out" ng-if="alloc.shortLines.length">
+            <p class="hz-rail-need-h">Out of stock</p>
+            <ul class="hz-rail-need-list">
+              <li ng-repeat="t in alloc.shortLines">{{t}}</li>
+            </ul>
+            <p class="hz-rail-need-p">{{alloc.shortAdvice}}</p>
+          </div>
+
+          <div class="hz-rail-list">
+            <button class="hz-rail-row" type="button" ng-repeat="pool in alloc.pools"
+                    ng-click="alloc.toggle(pool)"
+                    ng-class="{done: alloc.leftIn(pool) === 0}">
+              <span class="hz-rail-name">{{pool.name | hzPool}}</span>
+              <span class="hz-rail-n">{{alloc.usedIn(pool)}} / {{pool.remaining}}</span>
+              <span class="hz-rail-bar">
+                <i ng-style="{width: (alloc.usedIn(pool) / pool.remaining * 100) + '%'}"></i>
+              </span>
+            </button>
+          </div>
+
+          <!-- Fills the cart; it does not place the order. The cart is where someone
+               checks it over, and checkout is the step after that. -->
+          <!--
+            Disabled until the allocation is complete. Checkout refuses an incomplete order
+            anyway (decision 53), so letting the cart be filled first would only move the
+            refusal to the step where it costs the most.
+
+            The label stays "Add to cart" in both states, at the client's request. What
+            explains the disabled state is the Required list directly above it — the reason
+            is adjacent rather than on the control itself.
+          -->
+          <button class="hz-btn hz-btn--block" type="button"
+                  ng-click="alloc.addToCart()"
+                  ng-disabled="!(alloc.complete || alloc.winterOnly()) || !alloc.totalPicked || alloc.submitting || alloc.cartFor || alloc.sizeMissing()">
+            <span ng-if="alloc.submitting">Adding&hellip;</span>
+            <span ng-if="!alloc.submitting">Add to cart</span>
+          </button>
+          <p class="hz-rail-note hz-rail-note--size" ng-if="alloc.sizeMissing()">
+            Choose a size for every item you have picked.
+          </p>
+          <p class="hz-rail-note" ng-if="!alloc.submitting && alloc.complete && !alloc.sizeMissing()">
+            You can review everything in your cart before checking out.
+          </p>
+          <p class="hz-rail-note" ng-if="!alloc.submitting && !alloc.complete && alloc.winterOnly() && !alloc.sizeMissing()">
+            Winter items can be ordered on their own. Your required items can follow in a later order.
+          </p>
+
+          <div class="hz-result" ng-if="alloc.result" ng-class="{bad: !alloc.result.ok}">
+            <p ng-repeat="m in alloc.result.messages">{{m}}</p>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="hz-modal" ng-if="alloc.preview" ng-click="alloc.closePreview()">
+    <div class="hz-modal-box" ng-click="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="hz-modal-head">
+        <div>
+          <p class="hz-modal-title">{{alloc.preview.name}}</p>
+          <p class="hz-modal-sku">{{alloc.preview.product.productId}}</p>
+        </div>
+        <button class="hz-modal-x" type="button" ng-click="alloc.closePreview()"
+                aria-label="Close">&times;</button>
+      </div>
+
+      <div class="hz-modal-body">
+        <div class="hz-modal-art">
+          <img class="hz-modal-img" ng-if="alloc.preview.photo"
+               ng-src="{{alloc.preview.photo}}" alt="{{alloc.preview.name}}" />
+          <span class="hz-art hz-art--lg hz-art--{{alloc.preview.art}}"
+                ng-if="!alloc.preview.photo" aria-hidden="true"></span>
+        </div>
+
+        <div>
+          <!--
+            The "Example measurements" badge that sat here was removed for the client demo,
+            at the client's request, so the dialog reads as finished.
+
+            THE NUMBERS BEHIND IT ARE STILL PLACEHOLDERS. See `CHARTS` in
+            js/controllers/allocationCtrl.js. Nothing on screen says so any more, so the
+            only guard left is this comment and the note in HANDOFF.md: do not let this
+            reach employees before Hertz supplies the real charts, because a size chart that
+            looks authoritative and is invented gets people the wrong garment.
+          -->
+          <p class="hz-chart-h">Size chart</p>
+          <div class="hz-chart-scroll">
+            <table class="hz-chart">
+              <thead>
+                <tr>
+                  <th>Measurement</th>
+                  <th ng-repeat="s in alloc.sizes">{{s}}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Bound to the array built when the dialog opened. Calling a function
+                     that returns a new array here is what made this table 66 rows long. -->
+                <tr ng-repeat="row in alloc.preview.chartRows">
+                  <td>{{row.label}}</td>
+                  <td ng-repeat="v in row.values">{{v}}&quot;</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="hz-modal-foot">
+          <span class="hz-modal-note">
+            Draws on {{alloc.preview.pool.name | hzPool}}.
+            {{alloc.leftIn(alloc.preview.pool)}} remaining.
+          </span>
+          <button class="hz-btn" type="button"
+                  ng-click="alloc.add(alloc.preview.pool, alloc.preview.product); alloc.closePreview()"
+                  ng-disabled="!alloc.canAdd(alloc.preview.pool) || alloc.atStockLimit(alloc.preview.product)">
+            <span ng-if="alloc.canAdd(alloc.preview.pool) && !alloc.atStockLimit(alloc.preview.product)">Add to selection</span>
+            <span ng-if="!alloc.canAdd(alloc.preview.pool)">No allocation left</span>
+            <span ng-if="alloc.canAdd(alloc.preview.pool) && alloc.atStockLimit(alloc.preview.product)">No more in stock</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
