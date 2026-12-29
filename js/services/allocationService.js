@@ -200,22 +200,32 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       return '?beneficiaryEmployeeId=' + encodeURIComponent(employeeId);
     }
 
+    /**
+     * What to tell the API about who is signed in: `{ token, shimUser }`.
+     *
+     * The shim wins when on, because the point of it is to work when the real session
+     * token cannot be resolved. See the note on AllocationConfig.localAuthShim — it is
+     * bounded server-side by an allowlist and must be off before real data exists.
+     *
+     * Except for a sandbox copy of a real person (username ending ".test", the hertzsandbox
+     * load test, 21 Dec 2026): the API never accepts such a login from the shim, only from
+     * the real Four51 session token, which it checks with Four51 (Hertz-Database
+     * services/allocation-api/src/auth/sandbox-signin.ts). So send that token instead.
+     */
+    function four51Credential() {
+      return shimUsername().then(function(shimUser) {
+        var sandboxCopy = shimUser && /\.test$/i.test(shimUser);
+        return { token: shimUser && !sandboxCopy ? 'local:' + shimUser : Security.auth(), shimUser: shimUser };
+      });
+    }
+
     function session() {
       var fresh = _token && (Date.now() - _tokenAt) / 1000 < AllocationConfig.tokenRefreshSeconds;
       if (fresh) return $q.when(_token);
       if (_pending) return _pending;
 
-      // The shim wins when on, because the point of it is to work when the real session
-      // token cannot be resolved. See the note on AllocationConfig.localAuthShim — it is
-      // bounded server-side by an allowlist and must be off before real data exists.
-      //
-      // Except for a sandbox copy of a real person (username ending ".test", the hertzsandbox
-      // load test, 21 Dec 2026): the API never accepts such a login from the shim, only from
-      // the real Four51 session token, which it checks with Four51 (Hertz-Database
-      // services/allocation-api/src/auth/sandbox-signin.ts). So send that token instead.
-      _pending = shimUsername().then(function(shimUser) {
-        var sandboxCopy = shimUser && /\.test$/i.test(shimUser);
-        var four51Token = shimUser && !sandboxCopy ? 'local:' + shimUser : Security.auth();
+      _pending = four51Credential().then(function(who) {
+        var four51Token = who.token, shimUser = who.shimUser;
         if (!four51Token) {
           _pending = null;
           return $q.reject({ status: 401, body: null, noSession: true });
@@ -278,6 +288,18 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
         // it exists for.
         return !!AllocationConfig.enabled &&
                (!!AllocationConfig.devToken || !!Security.isAuthenticated());
+      },
+
+      /**
+       * Whether the store is open to whoever is signed in: `{ open: true }` or
+       * `{ open: false, message }`. Needs no session of ours, so it answers for someone the
+       * HR data does not know. js/services/storeStatusService.js is the only caller.
+       */
+      storeStatus: function() {
+        return four51Credential().then(function(who) {
+          if (!who.token) return $q.reject({ status: 401, body: null, noSession: true });
+          return request('POST', '/auth/store', { four51Token: who.token }, null);
+        });
       },
 
       /** Whether this employee may order today, and if not, the exact date they can. */

@@ -4894,3 +4894,42 @@ table.hz-chart thead th { background: var(--sub); color: var(--ink); font-weight
   .hz-rail-need--out { grid-row: 3; }
   .hz-rail-need-p { display: none; }
 }
+
+/* =========================================================================
+   The store closed to everyone but testers (decision 101): js/directives/storeclosed.js.
+   The site header with only the logo and Sign out, then the message.
+   ========================================================================= */
+.hz-closed { min-height: 100vh; background: #fff; color: #11172b; }
+.hz-closed-out {
+  margin-left: auto; min-height: 44px; padding: 0 16px;
+  background: #fff; color: #11172b; border: 1px solid #808285; border-radius: 4px;
+  font-size: var(--fs-body); font-weight: 600;
+}
+.hz-closed-out:hover { border-color: #000; }
+.hz-closed-main {
+  box-sizing: border-box; max-width: 720px; margin: 0 auto;
+  padding: clamp(40px, 10vw, 104px) 24px 64px;
+}
+.hz-closed-h {
+  margin: 0 0 16px; padding-left: 16px; border-left: 4px solid #fc0;
+  font-size: var(--fs-title); font-weight: 700; line-height: 1.15; color: #11172b;
+}
+/* Focused by script so a screen reader starts here; it is not a control. */
+.hz-closed-h:focus { outline: none; }
+.hz-closed-p { margin: 0 0 28px; font-size: var(--fs-2xl); line-height: 1.5; color: #2c3140; overflow-wrap: break-word; }
+.hz-closed-note { margin: 0 0 16px; font-size: var(--fs-lg); line-height: 1.5; color: #2c3140; }
+.hz-closed-btn {
+  min-height: 48px; padding: 0 28px;
+  background: #fc0; color: #11172b; border: 1px solid #e8b800; border-radius: 4px;
+  font-size: var(--fs-lg); font-weight: 700;
+}
+.hz-closed-btn:hover { background: #e8b800; }
+.hz-closed-btn[aria-disabled="true"] { background: #f4f6fa; border-color: #c9d0dd; color: #5f6778; }
+.hz-closed-btn:focus-visible, .hz-closed-out:focus-visible { outline: 2px solid #11172b; outline-offset: 2px; }
+.hz-closed-status { min-height: 1.5em; margin: 12px 0 0; font-size: var(--fs-md); line-height: 1.5; color: #2c3140; }
+/* Only for an answer that takes a while: an ordinary one is here before it shows. */
+.hz-closed-wait {
+  margin: 0; padding: 104px 24px; text-align: center; font-size: var(--fs-lg); color: #5f6778;
+  animation: hz-closed-wait 0s 0.8s both;
+}
+@keyframes hz-closed-wait { from { opacity: 0; } to { opacity: 1; } }

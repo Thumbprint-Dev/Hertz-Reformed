@@ -47,7 +47,9 @@
     <section ng-hide="Four51User.isAuthenticated() || (isAnon && Four51User.isAuthenticated())" class="container">
         <login />
     </section>
-    <section ng-if="Four51User.isAuthenticated()" id="content" style="background-color:white;">
+    <!-- Closed to everyone but testers (decision 101): nothing of the store until it is known to be open. -->
+    <storeclosed ng-if="Four51User.isAuthenticated() && !StoreStatus.isOpen()"></storeclosed>
+    <section ng-if="Four51User.isAuthenticated() && StoreStatus.isOpen()" id="content" style="background-color:white;">
         <section class="hidden-print">
             <headernavigation />
         </section>
@@ -124,6 +126,7 @@
     <script src="js/config.js" data-group="source"></script>
     <script src="js/allocationConfig.js" data-group="source"></script>
     <script src="js/allocationFlags.js" data-group="source"></script>
+    <script src="js/storeRules.js" data-group="source"></script>
     <script src="js/kitRules.js" data-group="source"></script>
     <script src="js/stockRules.js" data-group="source"></script>
     <script src="js/shortageRules.js" data-group="source"></script>
@@ -176,6 +179,7 @@
     <script src="js/services/errorService.js" data-group="source"></script>
     <script src="js/services/securityService.js" data-group="source"></script>
     <script src="js/services/allocationService.js" data-group="source"></script>
+    <script src="js/services/storeStatusService.js" data-group="source"></script>
     <script src="js/services/stockService.js" data-group="source"></script>
     <script src="js/services/shortageService.js" data-group="source"></script>
     <script src="js/services/userService.js" data-group="source"></script>
@@ -228,6 +232,7 @@
     <script src="js/directives/nav.js" data-group="source"></script>
     <script src="js/directives/branding.js" data-group="source"></script>
     <script src="js/directives/login.js" data-group="source"></script>
+    <script src="js/directives/storeclosed.js" data-group="source"></script>
     <script src="js/directives/approval.js" data-group="source"></script>
     <script src="js/directives/shortCartView.js" data-group="source"></script>
     <script src="js/directives/loadingindicator.js" data-group="source"></script>

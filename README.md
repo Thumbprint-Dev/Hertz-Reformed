@@ -58,6 +58,7 @@ remains. The two are joined by IDs only.
 | `js/controllers/allocationCtrl.js` | The `/allocation` page |
 | `partials/allocationView.html` | Its markup |
 | `css/custom.css` | Its styles, appended under `/* Uniform Allocation */` |
+| `js/storeRules.js`, `js/services/storeStatusService.js`, `js/directives/storeclosed.js` | The store closed to everyone but testers: the message instead of the store. Who the testers are is never in this public repo; `closedUntil` in the config is only a date |
 
 **It ships disabled.** `AllocationConfig.enabled` is `false`, so the theme behaves exactly as
 it did before these files existed: the page renders a single "not switched on" line and

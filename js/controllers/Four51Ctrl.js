@@ -1,9 +1,10 @@
-four51.app.controller('Four51Ctrl', ['$scope', '$route', '$location', 'Punchout', '$451', 'User', 'Order', 'Security', 'OrderConfig', 'Category', 'AppConst','XLATService', 'GoogleAnalytics', 'OrderSearchCriteria', 'SpendingAccount', '$q', 'Allocation', 'AllocationFlags',
-function ($scope, $route, $location, Punchout, $451, User, Order, Security, OrderConfig, Category, AppConst, XLATService, GoogleAnalytics, OrderSearchCriteria, SpendingAccount, $q, Allocation, AllocationFlags) {
+four51.app.controller('Four51Ctrl', ['$scope', '$route', '$location', 'Punchout', '$451', 'User', 'Order', 'Security', 'OrderConfig', 'Category', 'AppConst','XLATService', 'GoogleAnalytics', 'OrderSearchCriteria', 'SpendingAccount', '$q', 'Allocation', 'AllocationFlags', 'StoreStatus',
+function ($scope, $route, $location, Punchout, $451, User, Order, Security, OrderConfig, Category, AppConst, XLATService, GoogleAnalytics, OrderSearchCriteria, SpendingAccount, $q, Allocation, AllocationFlags, StoreStatus) {
 	$scope.AppConst = AppConst;
 	$scope.scroll = 0;
 	$scope.isAnon = $451.isAnon; //need to know this before we have access to the user object
 	$scope.Four51User = Security;
+	$scope.StoreStatus = StoreStatus; // index.html shows the store only while this says open
 	if ($451.isAnon && !Security.isAuthenticated()) {
 		User.login(function () {
 			$route.reload();
@@ -212,6 +213,15 @@ function ($scope, $route, $location, Punchout, $451, User, Order, Security, Orde
     $scope.$on('event:auth-loginConfirmed', function(){
         $route.reload();
 	});
-	$scope.$on("$routeChangeSuccess", init);
+	// Nothing of the store is loaded until it is known to be open (decision 101). Whichever
+	// comes second, the route or the answer, starts it.
+	var routed = false;
+	$scope.$on("$routeChangeSuccess", function() {
+		routed = true;
+		if (StoreStatus.isOpen()) init();
+	});
+	$scope.$watch(function() { return StoreStatus.isOpen(); }, function(open, was) {
+		if (open && !was && routed) init();
+	});
     $scope.$on('event:auth-loginRequired', cleanup);
 }]);

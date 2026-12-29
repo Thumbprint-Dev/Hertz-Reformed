@@ -51,6 +51,24 @@
     // No trailing slash. The test environment's Cloud Run URL.
     baseUrl: 'https://allocation-api-lcenhqeh3q-uc.a.run.app',
 
+    /**
+     * The days the store is meant to be closed: 'YYYY-MM-DD', or '' for never.
+     *
+     * Whether the store is open is the API's to say (HR Feed Admin > Settings > Store open or
+     * closed), and Trevor opens it there with no change here. This date only decides what
+     * happens when the API gives NO answer:
+     *
+     *   before this date (midnight in New York)   the message, and a Try again button
+     *   from this date on, or ''                  the store, as always (decision 79)
+     *
+     * Set it a day or more after the planned opening, and it stops mattering by itself. This
+     * file is public: only a date goes here, never who may get in. See js/storeRules.js.
+     */
+    closedUntil: '',
+
+    // Shown only when there is no answer, so the API's own message is not known.
+    closedMessage: "We're getting the new Hertz uniform store ready. It opens soon. Please check back.",
+
     // Our session token is short-lived by design (15 minutes). Re-exchange a little early
     // rather than letting a request fail and retry.
     tokenRefreshSeconds: 780,
