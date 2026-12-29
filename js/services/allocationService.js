@@ -41,6 +41,7 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
     var _token = null;
     var _tokenAt = 0;
     var _pending = null;
+    var _who = null; // the Four51 session the three above belong to
     // The session response already carries roles and the employee id. Holding them avoids
     // a second call for something we were just told.
     var _identity = { employeeId: null, roles: [] };
@@ -219,7 +220,28 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       });
     }
 
+    /**
+     * Forget our session when the Four51 login behind it changes. Signing out does not reload
+     * the page, so on a shared computer the next person to sign in, in the same tab, would
+     * otherwise be answered as the last one until the token ran out.
+     */
+    function samePerson() {
+      var auth = Security.auth();
+      if (auth === _who) return;
+      var someoneBefore = _who !== null;
+      _who = auth;
+      _token = null;
+      _tokenAt = 0;
+      _pending = null;
+      _identity = { employeeId: null, roles: [] };
+      if (someoneBefore) {
+        Object.keys(AllocationFlags.roleFlags([])).forEach(function(name) { $rootScope[name] = false; });
+      }
+    }
+
     function session() {
+      samePerson();
+      var auth = _who;
       var fresh = _token && (Date.now() - _tokenAt) / 1000 < AllocationConfig.tokenRefreshSeconds;
       if (fresh) return $q.when(_token);
       if (_pending) return _pending;
@@ -233,6 +255,8 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
 
         return request('POST', '/auth/session', { four51Token: four51Token }, null)
           .then(function(data) {
+            // Someone else signed in while this was on its way: it is not theirs.
+            if (Security.auth() !== auth) return $q.reject({ status: 401, body: null, noSession: true });
             _token = data.token;
             _tokenAt = Date.now();
             _identity = { employeeId: data.employeeId, roles: data.roles || [] };
@@ -250,8 +274,10 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
             return _token;
           })
           .catch(function(err) {
-            _pending = null;
-            _token = null;
+            if (_who === auth) {
+              _pending = null;
+              _token = null;
+            }
             if (err && err.status === 401) {
               // Always stamped, including when no name was found: a 401 here is an
               // allowlist question, and "which login?" is the only thing worth knowing.
@@ -694,7 +720,7 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
        * token. Roles come from `user_role_assignments` with `revoked_at IS NULL`, so a
        * champion who has been stood down loses the entries on their next session.
        */
-      identity: function() { return _identity; },
+      identity: function() { samePerson(); return _identity; },
 
       /**
        * The identity, after a session exchange if there has not been one yet. Resolves
@@ -706,6 +732,7 @@ four51.app.factory('Allocation', ['$q', '$rootScope', '$timeout', 'AllocationCon
       },
 
       hasRole: function(role) {
+        samePerson();
         return (_identity.roles || []).indexOf(role) > -1;
       },
 
